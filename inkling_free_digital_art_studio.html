@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Inkling — Free Digital Art Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      overflow: hidden; user-select: none;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+
+    /* Checkerboard transparency background */
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-color: #ffffff;
+    }
+    .dark .checkerboard {
+      background-image:
+        linear-gradient(45deg, #334155 25%, transparent 25%),
+        linear-gradient(-45deg, #334155 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #334155 75%),
+        linear-gradient(-45deg, transparent 75%, #334155 75%);
+      background-color: #1e293b;
+    }
+
+    /* Range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    .dark input[type="range"] { background: #334155; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: #6366f1;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+      cursor: pointer;
+    }
+
+    /* RGB slider tracks */
+    input[type="range"].slider-r { background: linear-gradient(to right, #000, #ef4444); }
+    input[type="range"].slider-g { background: linear-gradient(to right, #000, #22c55e); }
+    input[type="range"].slider-b { background: linear-gradient(to right, #000, #3b82f6); }
+
+    /* Canvas stack positioning */
+    #canvas-stack canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #drawing-overlay, #guide-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #guide-overlay { pointer-events: none; z-index: 15; }
+    #drawing-overlay { z-index: 20; cursor: crosshair; }
+    #drawing-overlay.tool-pan { cursor: grab; }
+    #drawing-overlay.tool-pan:active { cursor: grabbing; }
+    #drawing-overlay.tool-eyedropper { cursor: copy; }
+    #drawing-overlay.tool-bucket { cursor: cell; }
+
+    /* Color wheel canvas */
+    #color-wheel-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    /* Mobile drawer slide transition */
+    #right-panel {
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+    @media (max-width: 767px) {
+      #right-panel {
+        position: fixed;
+        top: 3.5rem;
+        right: 0;
+        bottom: 0;
+        width: min(86vw, 320px);
+        z-index: 40;
+        box-shadow: -8px 0 30px rgba(0, 0, 0, 0.35);
+      }
+      #right-panel.mobile-closed {
+        transform: translateX(100%);
+        pointer-events: none;
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 flex flex-col">
+
+  <!-- TOP TOOLBAR (Compact ibis Paint-inspired) -->
+  <header class="h-14 shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-4 flex items-center justify-between gap-2 z-30 shadow-sm">
+    <!-- Brand -->
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+        <i data-lucide="droplets" class="w-4 h-4"></i>
+      </div>
+      <div class="hidden sm:block leading-none">
+        <h1 class="text-sm font-bold tracking-tight flex items-center gap-1">
+          Inkling
+          <span class="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Free</span>
+        </h1>
+        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">From thought to canvas</p>
+      </div>
+    </div>
+
+    <!-- Center Actions: New Canvas, Undo/Redo, Zoom, Guides -->
+    <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700/60">
+      <button id="btn-new-canvas" title="New Canvas / Ideas" class="px-2 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+        <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+        <span class="hidden md:inline">New</span>
+      </button>
+      <!-- Built-in Canvas Gallery Dropdown Tab -->
+      <div class="relative">
+        <button id="btn-gallery-tab" title="Saved Canvases Gallery" class="px-2 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <i data-lucide="images" class="w-4 h-4 text-indigo-500"></i>
+          <span class="hidden sm:inline">Canvases</span>
+          <span id="stroke-counter-pill" class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" title="Auto-saves every 160 strokes">0/160</span>
+        </button>
+        <div id="gallery-dropdown" class="hidden absolute left-0 sm:left-auto sm:right-0 top-10 w-72 sm:w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2.5 z-50">
+          <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-200 dark:border-slate-800">
+            <span class="text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="folder-open" class="w-3.5 h-3.5 text-indigo-500"></i>
+              Saved Canvases
+            </span>
+            <div class="flex items-center gap-1">
+              <button id="btn-gallery-save-now" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-semibold transition flex items-center gap-1">
+                <i data-lucide="save" class="w-3 h-3"></i> Save
+              </button>
+              <button id="btn-gallery-new" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[10px] font-semibold transition flex items-center gap-1">
+                <i data-lucide="plus" class="w-3 h-3"></i> New
+              </button>
+            </div>
+          </div>
+          <div id="gallery-list" class="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+            <p class="text-[11px] text-slate-400 italic text-center py-6">No saved canvases yet. Draw 160 strokes or click Save.</p>
+          </div>
+        </div>
+      </div>
+      <div class="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-0.5"></div>
+      <button id="btn-undo" title="Undo (Ctrl+Z)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition">
+        <i data-lucide="undo-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-redo" title="Redo (Ctrl+Y)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none transition">
+        <i data-lucide="redo-2" class="w-4 h-4"></i>
+      </button>
+      <div class="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-0.5 hidden sm:block"></div>
+      <button id="btn-zoom-out" title="Zoom Out" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition hidden sm:inline-flex">
+        <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+      </button>
+      <span id="zoom-label" class="text-[11px] font-semibold w-10 text-center tabular-nums hidden sm:inline">100%</span>
+      <button id="btn-zoom-in" title="Zoom In" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition hidden sm:inline-flex">
+        <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+      </button>
+      <button id="btn-zoom-reset" title="Reset View" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition hidden md:inline-flex">
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+      </button>
+      <div class="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-0.5"></div>
+      <!-- Guide Overlay Toggle Dropdown -->
+      <div class="relative">
+        <button id="btn-guides" title="Canvas Guide Overlays" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition flex items-center gap-1 text-xs font-medium">
+          <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+          <span class="hidden lg:inline">Guides</span>
+        </button>
+        <div id="guides-menu" class="hidden absolute right-0 top-10 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 z-50">
+          <button data-guide="none" class="guide-opt w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between">None <span class="text-indigo-500 text-[10px]">●</span></button>
+          <button data-guide="thirds" class="guide-opt w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between">Rule of Thirds</button>
+          <button data-guide="center" class="guide-opt w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between">Center Crosshair</button>
+          <button data-guide="golden" class="guide-opt w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between">Golden Ratio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Actions: Theme, Export -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-toggle-panel" title="Toggle Studio Panel" class="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-indigo-600 dark:text-indigo-400">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-theme" title="Toggle Dark/Light Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+      </button>
+      <button id="btn-export" title="Save to Device's Gallery (PNG)" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Save to Gallery</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT TOOL RAIL (ibis Paint-style) -->
+    <aside class="w-12 sm:w-14 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col items-center py-3 gap-2 z-20">
+      <button data-tool="brush" title="Brush (B)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition bg-indigo-600 text-white shadow-sm">
+        <i data-lucide="paintbrush" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+      <button data-tool="eraser" title="Eraser (E)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="eraser" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+      <button data-tool="eyedropper" title="Eyedropper / Color Picker (I)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="pipette" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+      <button data-tool="bucket" title="Paint Bucket / Fill (G)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="paint-bucket" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+      <button data-tool="pan" title="Pan / Hand (H)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="hand" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+
+      <div class="w-6 h-px bg-slate-200 dark:bg-slate-800 my-1"></div>
+
+      <button id="btn-clear-layer" title="Clear Active Layer" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400">
+        <i data-lucide="trash-2" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+
+      <!-- Active Color Quick Swatch at bottom of rail -->
+      <div class="mt-auto flex flex-col items-center gap-1">
+        <div id="rail-color-swatch" title="Current Color" class="w-8 h-8 rounded-full border-2 border-slate-300 dark:border-slate-600 shadow-inner cursor-pointer transition-transform hover:scale-110" style="background-color:#6366f1;"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER: Canvas Viewport -->
+    <main id="viewport" class="flex-1 relative overflow-hidden sm:overflow-auto bg-slate-200/80 dark:bg-slate-950 flex items-center justify-center p-2 sm:p-8 touch-none">
+      <div id="canvas-stage" class="relative shadow-2xl shadow-black/30 rounded-sm transition-transform duration-75 origin-center shrink-0 checkerboard" style="width: 800px; height: 800px;">
+        <!-- Background Color Layer -->
+        <div id="bg-layer" class="absolute inset-0 bg-white transition-colors"></div>
+        <!-- Stacked Transparent Layer Canvases -->
+        <div id="canvas-stack" class="absolute inset-0"></div>
+        <!-- Non-exportable Beginner Guide Overlay -->
+        <canvas id="guide-overlay" width="800" height="800"></canvas>
+        <!-- Top Interactive Input Overlay -->
+        <canvas id="drawing-overlay" width="800" height="800"></canvas>
+      </div>
+
+      <!-- Floating Canvas Info Pill -->
+      <div id="canvas-info-pill" class="fixed bottom-3 left-16 sm:left-18 px-2.5 py-1 rounded-full bg-white/85 dark:bg-slate-900/85 backdrop-blur border border-slate-200 dark:border-slate-800 text-[10px] font-medium text-slate-500 dark:text-slate-400 pointer-events-none hidden sm:flex items-center gap-1.5 z-10">
+        <span id="canvas-dims-label">800 × 800</span>
+        <span>·</span>
+        <span id="active-layer-pill">Sketch Layer</span>
+      </div>
+    </main>
+
+    <!-- Mobile Backdrop when Right Panel is open -->
+    <div id="mobile-panel-backdrop" class="hidden fixed inset-0 top-14 bg-slate-950/40 backdrop-blur-[1px] z-30 md:hidden"></div>
+
+    <!-- RIGHT DOCKABLE PANEL: Color Studio | Brushes | Layers -->
+    <aside id="right-panel" class="mobile-closed w-68 sm:w-80 shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden z-20">
+      <!-- Panel Tabs -->
+      <div class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-1 gap-1 shrink-0">
+        <button data-tab="color" class="panel-tab flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs">
+          <i data-lucide="palette" class="w-3.5 h-3.5"></i> Color
+        </button>
+        <button data-tab="brushes" class="panel-tab flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          <i data-lucide="brush" class="w-3.5 h-3.5"></i> Brushes
+        </button>
+        <button data-tab="layers" class="panel-tab flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i> Layers
+        </button>
+      </div>
+
+      <!-- TAB 1: COLOR STUDIO (Wheel + RGB + Hex) -->
+      <div id="tab-color" class="tab-content flex-1 overflow-y-auto p-3.5 space-y-4">
+        <!-- Interactive HSV Color Wheel -->
+        <div class="flex flex-col items-center">
+          <div class="relative w-[200px] h-[200px] flex items-center justify-center">
+            <canvas id="color-wheel-canvas" width="200" height="200"></canvas>
+          </div>
+        </div>
+
+        <!-- Swatch + Live Hex Code Input -->
+        <div class="flex items-center gap-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-2">
+          <div id="color-preview-swatch" class="w-10 h-10 rounded-lg border border-slate-300 dark:border-slate-600 shadow-inner shrink-0" style="background-color:#6366f1;"></div>
+          <div class="flex-1 min-w-0">
+            <label for="hex-input" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Hex Code</label>
+            <input id="hex-input" type="text" value="#6366F1" maxlength="7" spellcheck="false" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-mono font-semibold uppercase outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- RGB Sliders -->
+        <div class="space-y-2.5">
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">RGB Channels</h3>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-rose-500 w-3">R</span>
+            <input id="rgb-r-slider" type="range" min="0" max="255" value="99" class="flex-1 slider-r" />
+            <input id="rgb-r-num" type="number" min="0" max="255" value="99" class="w-12 text-center text-xs font-mono py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-rose-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-emerald-500 w-3">G</span>
+            <input id="rgb-g-slider" type="range" min="0" max="255" value="102" class="flex-1 slider-g" />
+            <input id="rgb-g-num" type="number" min="0" max="255" value="102" class="w-12 text-center text-xs font-mono py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-emerald-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-blue-500 w-3">B</span>
+            <input id="rgb-b-slider" type="range" min="0" max="255" value="241" class="flex-1 slider-b" />
+            <input id="rgb-b-num" type="number" min="0" max="255" value="241" class="w-12 text-center text-xs font-mono py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- Starter Palette -->
+        <div>
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Starter Palette</h3>
+          <div id="starter-palette" class="grid grid-cols-8 gap-1.5"></div>
+        </div>
+
+        <!-- Recent Colors -->
+        <div>
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Recent Colors</h3>
+          <div id="recent-colors" class="flex items-center gap-1.5 flex-wrap min-h-[24px]">
+            <span class="text-[11px] text-slate-400 italic">Draw to save colors</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BRUSHES & PEN STUDIO -->
+      <div id="tab-brushes" class="tab-content hidden flex-1 overflow-y-auto p-3.5 space-y-4">
+        <!-- Standard Pens -->
+        <div>
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Standard Pens</h3>
+          <div id="standard-pens-list" class="grid grid-cols-1 gap-1.5"></div>
+        </div>
+
+        <!-- Pen Studio -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pen Studio</h3>
+            <span id="active-pen-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Digital Pen</span>
+          </div>
+
+          <div class="h-12 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
+            <canvas id="brush-preview-canvas" width="240" height="48" class="w-full h-full"></canvas>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600 dark:text-slate-300 font-medium">Size</span>
+                <span id="val-size" class="font-mono text-slate-400">6 px</span>
+              </div>
+              <input id="opt-size" type="range" min="1" max="90" value="6" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600 dark:text-slate-300 font-medium">Opacity</span>
+                <span id="val-opacity" class="font-mono text-slate-400">100%</span>
+              </div>
+              <input id="opt-opacity" type="range" min="5" max="100" value="100" class="w-full" />
+            </div>
+            <!-- Stylus Pen Pressure Toggle -->
+            <div class="flex items-center justify-between pt-1">
+              <label for="opt-pressure" class="text-xs text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1.5">
+                <i data-lucide="pen-line" class="w-3.5 h-3.5 text-indigo-500"></i>
+                Pen Pressure
+              </label>
+              <input id="opt-pressure" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600 dark:text-slate-300 font-medium">Smoothing</span>
+                <span id="val-smoothing" class="font-mono text-slate-400">35%</span>
+              </div>
+              <input id="opt-smoothing" type="range" min="0" max="90" value="35" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600 dark:text-slate-300 font-medium">Softness / Blur</span>
+                <span id="val-softness" class="font-mono text-slate-400">0 px</span>
+              </div>
+              <input id="opt-softness" type="range" min="0" max="28" value="0" class="w-full" />
+            </div>
+            <div id="ctrl-angle">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600 dark:text-slate-300 font-medium">Nib Angle</span>
+                <span id="val-angle" class="font-mono text-slate-400">45°</span>
+              </div>
+              <input id="opt-angle" type="range" min="0" max="180" value="45" class="w-full" />
+            </div>
+          </div>
+
+          <button id="btn-save-pen" class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/30 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> Save to My Pens
+          </button>
+        </div>
+
+        <!-- My Custom Pens -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">My Pens</h3>
+            <span id="custom-pen-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 font-medium">0</span>
+          </div>
+          <div id="custom-pens-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: LAYERS -->
+      <div id="tab-layers" class="tab-content hidden flex-1 flex flex-col overflow-hidden p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Layers</h3>
+          <div class="flex items-center gap-1">
+            <button id="btn-add-layer" title="Add Layer" class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/20 dark:text-indigo-300 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-dup-layer" title="Duplicate Layer" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-del-layer" title="Delete Layer" class="p-1.5 rounded-lg hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 text-slate-500 dark:text-slate-300 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Blend & Opacity Controls -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl p-2.5 mb-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="layer-blend" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Blend Mode</label>
+            <select id="layer-blend" class="text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="normal">Normal</option>
+              <option value="multiply">Multiply</option>
+              <option value="screen">Screen</option>
+              <option value="overlay">Overlay</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-500 dark:text-slate-400 font-medium">Layer Opacity</span>
+              <span id="val-layer-opacity" class="font-mono text-slate-600 dark:text-slate-300">100%</span>
+            </div>
+            <input id="layer-opacity" type="range" min="0" max="100" value="100" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Layers List -->
+        <div id="layers-list" class="flex-1 overflow-y-auto space-y-1.5 pr-0.5 mb-2.5"></div>
+
+        <!-- Dedicated Background Layer -->
+        <div class="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-toggle-bg" title="Toggle Transparent Background" class="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-300">
+              <i data-lucide="eye" class="w-3.5 h-3.5" id="bg-eye-icon"></i>
+            </button>
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Background</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="bg-preset-white" title="White" class="w-5 h-5 rounded border border-slate-300 dark:border-slate-600 bg-white"></button>
+            <button id="bg-preset-dark" title="Dark Slate" class="w-5 h-5 rounded border border-slate-300 dark:border-slate-600 bg-slate-900"></button>
+            <button id="bg-preset-trans" title="Transparent" class="w-5 h-5 rounded border border-slate-300 dark:border-slate-600 checkerboard"></button>
+            <input id="bg-color-picker" type="color" value="#ffffff" title="Custom Background Color" class="w-6 h-5 rounded border border-slate-300 dark:border-slate-600 cursor-pointer p-0 bg-transparent" />
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- NEW CANVAS / CANVAS IDEAS MODAL (ibis Paint style) -->
+  <div id="new-canvas-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-500"></i>
+            Canvas Ideas & Starter Presets
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Pick a ratio to spark your next Inkling. Starting a new canvas resets layers.</p>
+        </div>
+        <button id="btn-close-new-modal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="canvas-presets-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERIC MODAL (Save Pen / Clear Layer) -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl w-full max-w-sm p-5">
+      <h3 id="modal-title" class="text-base font-bold mb-1">Save Custom Pen</h3>
+      <p id="modal-desc" class="text-xs text-slate-500 dark:text-slate-400 mb-3">Give your brush a name.</p>
+      <input id="modal-input" type="text" placeholder="e.g., Soft Ink Liner" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500 mb-4" />
+      <div class="flex justify-end gap-2">
+        <button id="modal-cancel" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+        <button id="modal-confirm" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center"></div>
+
+  <script>
+    /*************************************************************************
+     * INKLING — Free Digital Art Studio (ibis Paint-inspired workflow)
+     * Single-file architecture: Color Wheel Engine, Layer Engine, Brush Engine
+     *************************************************************************/
+    const MAX_HISTORY_PER_LAYER = 20;
+    const AUTOSAVE_INTERVAL = 160;
+    const GALLERY_STORAGE_KEY = 'inkling_saved_canvases';
+    const CUSTOM_PENS_KEY = 'inkling_custom_pens';
+    const RECENT_COLORS_KEY = 'inkling_recent_colors';
+
+    // --- Canvas Starter Presets ("Canvas Ideas") ---
+    const CANVAS_PRESETS = [
+      { id: 'doodle', name: 'Pixel / Doodle Pad', w: 800, h: 800, ratio: '1:1', desc: 'Quick sketches & ideas', icon: 'smile' },
+      { id: 'social', name: '1:1 Social Square', w: 1080, h: 1080, ratio: '1:1', desc: 'Instagram / avatar post', icon: 'square' },
+      { id: 'portrait', name: '4:5 Portrait', w: 864, h: 1080, ratio: '4:5', desc: 'Characters & tall art', icon: 'rectangle-vertical' },
+      { id: 'wallpaper', name: '16:9 Wallpaper', w: 1280, h: 720, ratio: '16:9', desc: 'Desktop & scenes', icon: 'monitor' },
+      { id: 'manga', name: 'Manga / Comic Page', w: 840, h: 1188, ratio: 'A4', desc: 'Panels & storyboards', icon: 'book-open' },
+      { id: 'charsheet', name: 'Character Sheet', w: 1200, h: 800, ratio: '3:2', desc: 'Turnarounds & poses', icon: 'user-round' }
+    ];
+
+    // --- Curated Starter Palette ---
+    const STARTER_PALETTE = [
+      '#0f172a', '#475569', '#94a3b8', '#ffffff', '#ef4444', '#f97316', '#f59e0b', '#eab308',
+      '#84cc16', '#22c55e', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899'
+    ];
+
+    // --- Standard Pen Definitions (Includes Airbrush) ---
+    const STANDARD_PENS = [
+      { id: 'digital', name: 'Digital Pen', icon: 'pen-tool', type: 'digital', size: 6, opacity: 100, smoothing: 35, softness: 0, angle: 45, desc: 'Crisp, clean linework' },
+      { id: 'felt', name: 'Felt Tip Marker', icon: 'highlighter', type: 'felt', size: 22, opacity: 35, smoothing: 25, softness: 4, angle: 45, desc: 'Translucent buildup' },
+      { id: 'calligraphy', name: 'Calligraphy Pen', icon: 'feather', type: 'calligraphy', size: 16, opacity: 100, smoothing: 45, softness: 0, angle: 45, desc: 'Angled flat nib' },
+      { id: 'pencil', name: 'Pencil', icon: 'pencil', type: 'pencil', size: 5, opacity: 75, smoothing: 15, softness: 1, angle: 45, desc: 'Grainy sketch texture' },
+      { id: 'airbrush', name: 'Airbrush', icon: 'wind', type: 'airbrush', size: 42, opacity: 40, smoothing: 20, softness: 16, angle: 45, desc: 'Soft feathered spray' },
+      { id: 'eraser', name: 'Eraser', icon: 'eraser', type: 'eraser', size: 24, opacity: 100, smoothing: 20, softness: 2, angle: 45, desc: 'Erases active layer' }
+    ];
+
+    // --- App State ---
+    const state = {
+      width: 800,
+      height: 800,
+      layers: [],
+      activeLayerId: null,
+      layerCounter: 0,
+      bgVisible: true,
+      bgColor: '#ffffff',
+      tool: 'brush', // brush | eraser | eyedropper | bucket | pan
+      guide: 'none', // none | thirds | center | golden
+      hsv: { h: 239, s: 0.59, v: 0.95 }, // Default #6366F1
+      color: '#6366f1',
+      recentColors: [],
+      activePenId: 'digital',
+      pen: { ...STANDARD_PENS[0] },
+      lastBrushPen: { ...STANDARD_PENS[0] },
+      customPens: [],
+      savedCanvases: [],
+      currentCanvasId: null,
+      currentCanvasName: 'Untitled Inkling',
+      strokeCount: 0,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      isDrawing: false,
+      isPanning: false,
+      panStart: null,
+      lastPoint: null,
+      smoothPoint: null,
+      pressureEnabled: true,
+      activePointers: new Map(),
+      lastPinchDist: null
+    };
+
+    // --- DOM References ---
+    const dom = {
+      viewport: document.getElementById('viewport'),
+      canvasStage: document.getElementById('canvas-stage'),
+      bgLayer: document.getElementById('bg-layer'),
+      canvasStack: document.getElementById('canvas-stack'),
+      guideOverlay: document.getElementById('guide-overlay'),
+      overlay: document.getElementById('drawing-overlay'),
+      canvasDimsLabel: document.getElementById('canvas-dims-label'),
+      activeLayerPill: document.getElementById('active-layer-pill'),
+      // Toolbar
+      btnUndo: document.getElementById('btn-undo'),
+      btnRedo: document.getElementById('btn-redo'),
+      zoomLabel: document.getElementById('zoom-label'),
+      guidesMenu: document.getElementById('guides-menu'),
+      galleryDropdown: document.getElementById('gallery-dropdown'),
+      galleryList: document.getElementById('gallery-list'),
+      strokeCounterPill: document.getElementById('stroke-counter-pill'),
+      // Color Studio
+      colorWheelCanvas: document.getElementById('color-wheel-canvas'),
+      colorPreviewSwatch: document.getElementById('color-preview-swatch'),
+      railColorSwatch: document.getElementById('rail-color-swatch'),
+      hexInput: document.getElementById('hex-input'),
+      rgbRSlider: document.getElementById('rgb-r-slider'),
+      rgbGSlider: document.getElementById('rgb-g-slider'),
+      rgbBSlider: document.getElementById('rgb-b-slider'),
+      rgbRNum: document.getElementById('rgb-r-num'),
+      rgbGNum: document.getElementById('rgb-g-num'),
+      rgbBNum: document.getElementById('rgb-b-num'),
+      starterPalette: document.getElementById('starter-palette'),
+      recentColors: document.getElementById('recent-colors'),
+      // Brushes
+      standardPensList: document.getElementById('standard-pens-list'),
+      customPensList: document.getElementById('custom-pens-list'),
+      customPenCount: document.getElementById('custom-pen-count'),
+      activePenBadge: document.getElementById('active-pen-badge'),
+      brushPreviewCanvas: document.getElementById('brush-preview-canvas'),
+      optSize: document.getElementById('opt-size'),
+      optOpacity: document.getElementById('opt-opacity'),
+      optSmoothing: document.getElementById('opt-smoothing'),
+      optSoftness: document.getElementById('opt-softness'),
+      optAngle: document.getElementById('opt-angle'),
+      optPressure: document.getElementById('opt-pressure'),
+      valSize: document.getElementById('val-size'),
+      valOpacity: document.getElementById('val-opacity'),
+      valSmoothing: document.getElementById('val-smoothing'),
+      valSoftness: document.getElementById('val-softness'),
+      valAngle: document.getElementById('val-angle'),
+      ctrlAngle: document.getElementById('ctrl-angle'),
+      // Layers
+      layersList: document.getElementById('layers-list'),
+      layerBlend: document.getElementById('layer-blend'),
+      layerOpacity: document.getElementById('layer-opacity'),
+      valLayerOpacity: document.getElementById('val-layer-opacity'),
+      bgEyeIcon: document.getElementById('bg-eye-icon'),
+      bgColorPicker: document.getElementById('bg-color-picker'),
+      // Modals
+      newCanvasModal: document.getElementById('new-canvas-modal'),
+      canvasPresetsGrid: document.getElementById('canvas-presets-grid'),
+      modalOverlay: document.getElementById('modal-overlay'),
+      modalTitle: document.getElementById('modal-title'),
+      modalDesc: document.getElementById('modal-desc'),
+      modalInput: document.getElementById('modal-input'),
+      modalCancel: document.getElementById('modal-cancel'),
+      modalConfirm: document.getElementById('modal-confirm'),
+      toastContainer: document.getElementById('toast-container'),
+      rightPanel: document.getElementById('right-panel'),
+      mobileBackdrop: document.getElementById('mobile-panel-backdrop'),
+      btnTogglePanel: document.getElementById('btn-toggle-panel')
+    };
+
+    // --- Toast Notifications ---
+    function showToast(message) {
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2 rounded-xl bg-slate-900/95 dark:bg-slate-800 text-white text-xs font-medium shadow-lg border border-slate-700 transition-all duration-200';
+      el.textContent = message;
+      dom.toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2200);
+    }
+
+    // --- Generic Modal Helper (replaces alert/confirm/prompt) ---
+    let modalConfirmCallback = null;
+    function openModal({ title, desc, showInput = true, placeholder = '', defaultValue = '', confirmText = 'Confirm', onConfirm }) {
+      dom.modalTitle.textContent = title;
+      dom.modalDesc.textContent = desc;
+      dom.modalInput.style.display = showInput ? 'block' : 'none';
+      dom.modalInput.placeholder = placeholder;
+      dom.modalInput.value = defaultValue;
+      dom.modalConfirm.textContent = confirmText;
+      modalConfirmCallback = onConfirm;
+      dom.modalOverlay.classList.remove('hidden');
+      dom.modalOverlay.classList.add('flex');
+      if (showInput) setTimeout(() => dom.modalInput.focus(), 50);
+    }
+    function closeModal() {
+      dom.modalOverlay.classList.add('hidden');
+      dom.modalOverlay.classList.remove('flex');
+      modalConfirmCallback = null;
+    }
+
+    // --- Color Conversion Helpers ---
+    function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+    function hsvToRgb(h, s, v) {
+      h = ((h % 360) + 360) % 360;
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) [r, g, b] = [c, x, 0];
+      else if (h < 120) [r, g, b] = [x, c, 0];
+      else if (h < 180) [r, g, b] = [0, c, x];
+      else if (h < 240) [r, g, b] = [0, x, c];
+      else if (h < 300) [r, g, b] = [x, 0, c];
+      else [r, g, b] = [c, 0, x];
+      return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+    }
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      let h = 0;
+      const s = max === 0 ? 0 : d / max;
+      const v = max;
+      if (d !== 0) {
+        if (max === r) h = 60 * (((g - b) / d) % 6);
+        else if (max === g) h = 60 * ((b - r) / d + 2);
+        else h = 60 * ((r - g) / d + 4);
+      }
+      if (h < 0) h += 360;
+      return { h, s, v };
+    }
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+    }
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+      return {
+        r: parseInt(clean.slice(0, 2), 16),
+        g: parseInt(clean.slice(2, 4), 16),
+        b: parseInt(clean.slice(4, 6), 16)
+      };
+    }
+
+    // --- Interactive HSV Color Wheel ---
+    const WHEEL_SIZE = 200;
+    const WHEEL_CENTER = WHEEL_SIZE / 2;
+    const WHEEL_OUTER_R = 96;
+    const WHEEL_INNER_R = 76;
+    const SV_HALF = 50;
+    let wheelDragMode = null;
+
+    function drawColorWheel() {
+      const ctx = dom.colorWheelCanvas.getContext('2d');
+      ctx.clearRect(0, 0, WHEEL_SIZE, WHEEL_SIZE);
+
+      // Outer hue ring
+      for (let angle = 0; angle < 360; angle += 1) {
+        const start = (angle - 1) * Math.PI / 180;
+        const end = (angle + 1) * Math.PI / 180;
+        ctx.beginPath();
+        ctx.arc(WHEEL_CENTER, WHEEL_CENTER, (WHEEL_OUTER_R + WHEEL_INNER_R) / 2, start, end);
+        ctx.strokeStyle = `hsl(${angle}, 100%, 50%)`;
+        ctx.lineWidth = WHEEL_OUTER_R - WHEEL_INNER_R;
+        ctx.stroke();
+      }
+
+      // Inner SV square
+      const x0 = WHEEL_CENTER - SV_HALF;
+      const y0 = WHEEL_CENTER - SV_HALF;
+      const size = SV_HALF * 2;
+      const hueRgb = hsvToRgb(state.hsv.h, 1, 1);
+      ctx.fillStyle = `rgb(${hueRgb.r}, ${hueRgb.g}, ${hueRgb.b})`;
+      ctx.fillRect(x0, y0, size, size);
+
+      const whiteGrad = ctx.createLinearGradient(x0, y0, x0 + size, y0);
+      whiteGrad.addColorStop(0, 'rgba(255,255,255,1)');
+      whiteGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = whiteGrad;
+      ctx.fillRect(x0, y0, size, size);
+
+      const blackGrad = ctx.createLinearGradient(x0, y0, x0, y0 + size);
+      blackGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      blackGrad.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.fillStyle = blackGrad;
+      ctx.fillRect(x0, y0, size, size);
+
+      // Hue indicator
+      const hRad = state.hsv.h * Math.PI / 180;
+      const hR = (WHEEL_OUTER_R + WHEEL_INNER_R) / 2;
+      ctx.beginPath();
+      ctx.arc(WHEEL_CENTER + Math.cos(hRad) * hR, WHEEL_CENTER + Math.sin(hRad) * hR, 7, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // SV indicator
+      const sx = x0 + state.hsv.s * size;
+      const sy = y0 + (1 - state.hsv.v) * size;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.strokeStyle = state.hsv.v > 0.55 ? '#0f172a' : '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function handleWheelPointer(e) {
+      const rect = dom.colorWheelCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (WHEEL_SIZE / rect.width);
+      const y = (e.clientY - rect.top) * (WHEEL_SIZE / rect.height);
+      const dx = x - WHEEL_CENTER;
+      const dy = y - WHEEL_CENTER;
+      const dist = Math.hypot(dx, dy);
+
+      if (!wheelDragMode) {
+        if (dist >= WHEEL_INNER_R - 4 && dist <= WHEEL_OUTER_R + 6) wheelDragMode = 'hue';
+        else if (Math.abs(dx) <= SV_HALF + 4 && Math.abs(dy) <= SV_HALF + 4) wheelDragMode = 'sv';
+        else return;
+      }
+
+      if (wheelDragMode === 'hue') {
+        let deg = Math.atan2(dy, dx) * 180 / Math.PI;
+        if (deg < 0) deg += 360;
+        state.hsv.h = deg;
+      } else if (wheelDragMode === 'sv') {
+        state.hsv.s = clamp((x - (WHEEL_CENTER - SV_HALF)) / (SV_HALF * 2), 0, 1);
+        state.hsv.v = clamp(1 - (y - (WHEEL_CENTER - SV_HALF)) / (SV_HALF * 2), 0, 1);
+      }
+      const rgb = hsvToRgb(state.hsv.h, state.hsv.s, state.hsv.v);
+      state.color = rgbToHex(rgb.r, rgb.g, rgb.b);
+      syncColorUI();
+    }
+
+    dom.colorWheelCanvas.addEventListener('pointerdown', (e) => {
+      dom.colorWheelCanvas.setPointerCapture(e.pointerId);
+      wheelDragMode = null;
+      handleWheelPointer(e);
+    });
+    dom.colorWheelCanvas.addEventListener('pointermove', (e) => {
+      if (wheelDragMode) handleWheelPointer(e);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+      dom.colorWheelCanvas.addEventListener(ev, () => { wheelDragMode = null; });
+    });
+
+    function setColorFromHex(hex) {
+      const rgb = hexToRgb(hex);
+      if (!rgb) return;
+      state.color = rgbToHex(rgb.r, rgb.g, rgb.b);
+      state.hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+      syncColorUI();
+    }
+
+    function setColorFromRgb(r, g, b) {
+      r = clamp(Number(r) || 0, 0, 255);
+      g = clamp(Number(g) || 0, 0, 255);
+      b = clamp(Number(b) || 0, 0, 255);
+      state.color = rgbToHex(r, g, b);
+      state.hsv = rgbToHsv(r, g, b);
+      syncColorUI();
+    }
+
+    function syncColorUI() {
+      const rgb = hsvToRgb(state.hsv.h, state.hsv.s, state.hsv.v);
+      const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+      state.color = hex;
+      dom.colorPreviewSwatch.style.backgroundColor = hex;
+      dom.railColorSwatch.style.backgroundColor = hex;
+      dom.hexInput.value = hex.toUpperCase();
+      dom.rgbRSlider.value = rgb.r; dom.rgbRNum.value = rgb.r;
+      dom.rgbGSlider.value = rgb.g; dom.rgbGNum.value = rgb.g;
+      dom.rgbBSlider.value = rgb.b; dom.rgbBNum.value = rgb.b;
+      drawColorWheel();
+      renderBrushPreview();
+    }
+
+    function renderStarterPalette() {
+      dom.starterPalette.innerHTML = '';
+      STARTER_PALETTE.forEach(hex => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full aspect-square rounded-lg border border-slate-300/70 dark:border-slate-600 transition hover:scale-110';
+        btn.style.backgroundColor = hex;
+        btn.title = hex.toUpperCase();
+        btn.onclick = () => {
+          setColorFromHex(hex);
+          if (state.tool === 'eraser') setTool('brush');
+        };
+        dom.starterPalette.appendChild(btn);
+      });
+    }
+
+    function loadRecentColors() {
+      try {
+        const raw = localStorage.getItem(RECENT_COLORS_KEY);
+        state.recentColors = raw ? JSON.parse(raw) : [];
+      } catch (e) { state.recentColors = []; }
+      renderRecentColors();
+    }
+
+    function addRecentColor(hex) {
+      const h = hex.toLowerCase();
+      state.recentColors = [h, ...state.recentColors.filter(c => c !== h)].slice(0, 12);
+      try { localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(state.recentColors)); } catch (e) {}
+      renderRecentColors();
+    }
+
+    function renderRecentColors() {
+      if (!state.recentColors.length) {
+        dom.recentColors.innerHTML = '<span class="text-[11px] text-slate-400 italic">Draw to save colors</span>';
+        return;
+      }
+      dom.recentColors.innerHTML = '';
+      state.recentColors.forEach(hex => {
+        const btn = document.createElement('button');
+        btn.className = 'w-6 h-6 rounded-md border border-slate-300 dark:border-slate-600 hover:scale-110 transition';
+        btn.style.backgroundColor = hex;
+        btn.title = hex.toUpperCase();
+        btn.onclick = () => setColorFromHex(hex);
+        dom.recentColors.appendChild(btn);
+      });
+    }
+
+    // --- Canvas Resize, Zoom & Pan ---
+    function applyViewportTransform() {
+      dom.canvasStage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+      dom.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    function fitCanvasToViewport() {
+      const rect = dom.viewport.getBoundingClientRect();
+      const pad = 48;
+      const sx = (rect.width - pad) / state.width;
+      const sy = (rect.height - pad) / state.height;
+      state.zoom = clamp(Math.min(sx, sy, 1), 0.25, 3);
+      state.panX = 0;
+      state.panY = 0;
+      applyViewportTransform();
+    }
+
+    function initCanvasSize(w, h, label = '', name = null) {
+      state.width = w;
+      state.height = h;
+      state.layers = [];
+      state.layerCounter = 0;
+      state.currentCanvasId = 'canvas_' + Date.now();
+      state.currentCanvasName = name || (label ? `Inkling ${label}` : 'Untitled Inkling');
+      state.strokeCount = 0;
+      updateStrokeCounterUI();
+
+      dom.canvasStage.style.width = `${w}px`;
+      dom.canvasStage.style.height = `${h}px`;
+      dom.overlay.width = w;
+      dom.overlay.height = h;
+      dom.guideOverlay.width = w;
+      dom.guideOverlay.height = h;
+      dom.canvasDimsLabel.textContent = `${w} × ${h}${label ? ' · ' + label : ''}`;
+
+      createLayer('Sketch Layer');
+      renderGuideOverlay();
+      fitCanvasToViewport();
+    }
+
+    // --- Beginner Guide Overlays (non-exporting) ---
+    function renderGuideOverlay() {
+      const ctx = dom.guideOverlay.getContext('2d');
+      const w = state.width, h = state.height;
+      ctx.clearRect(0, 0, w, h);
+      if (state.guide === 'none') return;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.55)';
+      ctx.lineWidth = Math.max(1, Math.min(w, h) / 600);
+      ctx.setLineDash([6, 6]);
+
+      if (state.guide === 'thirds') {
+        [1 / 3, 2 / 3].forEach(f => {
+          ctx.beginPath(); ctx.moveTo(w * f, 0); ctx.lineTo(w * f, h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke();
+        });
+      } else if (state.guide === 'center') {
+        ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+      } else if (state.guide === 'golden') {
+        [0.382, 0.618].forEach(f => {
+          ctx.beginPath(); ctx.moveTo(w * f, 0); ctx.lineTo(w * f, h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke();
+        });
+      }
+      ctx.restore();
+    }
+
+    // --- Layers Engine ---
+    function getActiveLayer() {
+      return state.layers.find(l => l.id === state.activeLayerId) || null;
+    }
+
+    function createLayer(name = null) {
+      state.layerCounter++;
+      const canvas = document.createElement('canvas');
+      canvas.width = state.width;
+      canvas.height = state.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const layer = {
+        id: 'layer_' + Date.now() + '_' + state.layerCounter,
+        name: name || `Layer ${state.layerCounter}`,
+        canvas,
+        ctx,
+        visible: true,
+        opacity: 1,
+        blendMode: 'normal',
+        history: [ctx.getImageData(0, 0, state.width, state.height)],
+        historyIndex: 0
+      };
+      state.layers.push(layer);
+      state.activeLayerId = layer.id;
+      syncCanvasDOM();
+      renderLayersUI();
+      updateHistoryButtons();
+      return layer;
+    }
+
+    function syncCanvasDOM() {
+      dom.canvasStack.innerHTML = '';
+      state.layers.forEach(l => {
+        l.canvas.style.display = l.visible ? 'block' : 'none';
+        l.canvas.style.opacity = l.opacity;
+        l.canvas.style.mixBlendMode = l.blendMode;
+        dom.canvasStack.appendChild(l.canvas);
+      });
+      const active = getActiveLayer();
+      if (active) {
+        dom.activeLayerPill.textContent = active.name;
+        dom.layerBlend.value = active.blendMode;
+        dom.layerOpacity.value = Math.round(active.opacity * 100);
+        dom.valLayerOpacity.textContent = `${Math.round(active.opacity * 100)}%`;
+      }
+    }
+
+    function saveHistorySnapshot(layer) {
+      if (!layer) return;
+      layer.history = layer.history.slice(0, layer.historyIndex + 1);
+      layer.history.push(layer.ctx.getImageData(0, 0, state.width, state.height));
+      if (layer.history.length > MAX_HISTORY_PER_LAYER) layer.history.shift();
+      layer.historyIndex = layer.history.length - 1;
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      const layer = getActiveLayer();
+      dom.btnUndo.disabled = !layer || layer.historyIndex <= 0;
+      dom.btnRedo.disabled = !layer || layer.historyIndex >= layer.history.length - 1;
+    }
+
+    function undo() {
+      const layer = getActiveLayer();
+      if (!layer || layer.historyIndex <= 0) return;
+      layer.historyIndex--;
+      layer.ctx.putImageData(layer.history[layer.historyIndex], 0, 0);
+      updateHistoryButtons();
+      renderLayersUI();
+    }
+
+    function redo() {
+      const layer = getActiveLayer();
+      if (!layer || layer.historyIndex >= layer.history.length - 1) return;
+      layer.historyIndex++;
+      layer.ctx.putImageData(layer.history[layer.historyIndex], 0, 0);
+      updateHistoryButtons();
+      renderLayersUI();
+    }
+
+    function renderLayersUI() {
+      dom.layersList.innerHTML = '';
+      // Display top layer first
+      for (let i = state.layers.length - 1; i >= 0; i--) {
+        const layer = state.layers[i];
+        const isActive = layer.id === state.activeLayerId;
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-2 p-1.5 rounded-xl border transition cursor-pointer ${
+          isActive
+            ? 'bg-indigo-50/90 border-indigo-400 dark:bg-indigo-500/15 dark:border-indigo-500/60'
+            : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+        }`;
+
+        const thumb = document.createElement('canvas');
+        thumb.width = 40; thumb.height = 40;
+        thumb.className = 'w-9 h-9 rounded-lg border border-slate-300 dark:border-slate-600 checkerboard shrink-0';
+        thumb.getContext('2d').drawImage(layer.canvas, 0, 0, 40, 40);
+
+        const info = document.createElement('div');
+        info.className = 'flex-1 min-w-0';
+        info.innerHTML = `<div class="text-xs font-semibold truncate">${layer.name}</div><div class="text-[10px] text-slate-400 capitalize">${layer.blendMode} · ${Math.round(layer.opacity * 100)}%</div>`;
+
+        const controls = document.createElement('div');
+        controls.className = 'flex items-center gap-0.5 shrink-0';
+        controls.innerHTML = `
+          <button title="Move Up" class="layer-up p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+          <button title="Move Down" class="layer-down p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+          <button title="Toggle Visibility" class="layer-eye p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400"><i data-lucide="${layer.visible ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i></button>
+        `;
+
+        row.appendChild(thumb);
+        row.appendChild(info);
+        row.appendChild(controls);
+
+        row.onclick = () => {
+          state.activeLayerId = layer.id;
+          syncCanvasDOM();
+          renderLayersUI();
+          updateHistoryButtons();
+        };
+        controls.querySelector('.layer-eye').onclick = (e) => {
+          e.stopPropagation();
+          layer.visible = !layer.visible;
+          syncCanvasDOM();
+          renderLayersUI();
+        };
+        controls.querySelector('.layer-up').onclick = (e) => {
+          e.stopPropagation();
+          if (i < state.layers.length - 1) {
+            [state.layers[i], state.layers[i + 1]] = [state.layers[i + 1], state.layers[i]];
+            syncCanvasDOM();
+            renderLayersUI();
+          }
+        };
+        controls.querySelector('.layer-down').onclick = (e) => {
+          e.stopPropagation();
+          if (i > 0) {
+            [state.layers[i], state.layers[i - 1]] = [state.layers[i - 1], state.layers[i]];
+            syncCanvasDOM();
+            renderLayersUI();
+          }
+        };
+
+        dom.layersList.appendChild(row);
+      }
+      lucide.createIcons();
+    }
+
+    // --- Brushes & Pen Studio ---
+    function selectPen(pen) {
+      state.activePenId = pen.id;
+      state.pen = { ...pen };
+      if (pen.type !== 'eraser') state.lastBrushPen = { ...pen };
+      dom.activePenBadge.textContent = pen.name;
+      dom.optSize.value = pen.size; dom.valSize.textContent = `${pen.size} px`;
+      dom.optOpacity.value = pen.opacity; dom.valOpacity.textContent = `${pen.opacity}%`;
+      dom.optSmoothing.value = pen.smoothing; dom.valSmoothing.textContent = `${pen.smoothing}%`;
+      dom.optSoftness.value = pen.softness; dom.valSoftness.textContent = `${pen.softness} px`;
+      dom.optAngle.value = pen.angle; dom.valAngle.textContent = `${pen.angle}°`;
+      dom.ctrlAngle.style.display = pen.type === 'calligraphy' ? 'block' : 'none';
+      if (pen.type === 'eraser') setTool('eraser', false);
+      else if (state.tool === 'eraser') setTool('brush', false);
+      renderStandardPens();
+      renderCustomPens();
+      renderBrushPreview();
+    }
+
+    function renderStandardPens() {
+      dom.standardPensList.innerHTML = '';
+      STANDARD_PENS.forEach(p => {
+        const active = state.activePenId === p.id;
+        const btn = document.createElement('button');
+        btn.className = `w-full flex items-center gap-2.5 p-2 rounded-xl border text-left transition ${
+          active
+            ? 'bg-indigo-50 border-indigo-400 text-indigo-700 dark:bg-indigo-500/20 dark:border-indigo-500/60 dark:text-indigo-200'
+            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+        btn.innerHTML = `<i data-lucide="${p.icon}" class="w-4 h-4 shrink-0"></i><div class="min-w-0 flex-1"><div class="text-xs font-semibold truncate">${p.name}</div><div class="text-[10px] text-slate-400 truncate">${p.desc}</div></div>`;
+        btn.onclick = () => selectPen(p);
+        dom.standardPensList.appendChild(btn);
+      });
+      lucide.createIcons();
+    }
+
+    function loadCustomPens() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_PENS_KEY);
+        state.customPens = raw ? JSON.parse(raw) : [];
+      } catch (e) { state.customPens = []; }
+      renderCustomPens();
+    }
+
+    function renderCustomPens() {
+      dom.customPenCount.textContent = state.customPens.length;
+      if (!state.customPens.length) {
+        dom.customPensList.innerHTML = '<p class="text-[11px] text-slate-400 italic">No saved pens yet.</p>';
+        return;
+      }
+      dom.customPensList.innerHTML = '';
+      state.customPens.forEach(p => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer transition ${
+          state.activePenId === p.id
+            ? 'bg-indigo-50 border-indigo-400 dark:bg-indigo-500/20 dark:border-indigo-500/60'
+            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
+        }`;
+        row.innerHTML = `<div class="min-w-0"><div class="text-xs font-semibold truncate">${p.name}</div><div class="text-[10px] text-slate-400">${p.size}px · ${p.opacity}%</div></div><button title="Delete" class="del-pen p-1 text-slate-400 hover:text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`;
+        row.onclick = () => selectPen(p);
+        row.querySelector('.del-pen').onclick = (e) => {
+          e.stopPropagation();
+          state.customPens = state.customPens.filter(cp => cp.id !== p.id);
+          try { localStorage.setItem(CUSTOM_PENS_KEY, JSON.stringify(state.customPens)); } catch (err) {}
+          renderCustomPens();
+        };
+        dom.customPensList.appendChild(row);
+      });
+      lucide.createIcons();
+    }
+
+    function renderBrushPreview() {
+      const c = dom.brushPreviewCanvas;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      const steps = 40;
+      let prev = null;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = 18 + t * (c.width - 36);
+        const y = c.height / 2 + Math.sin(t * Math.PI * 2) * 10;
+        const pt = { x, y, pressure: 0.5 + 0.5 * Math.sin(t * Math.PI) };
+        if (prev) drawStrokeSegment(ctx, prev, pt, { ...state.pen, size: Math.min(state.pen.size, 24) });
+        prev = pt;
+      }
+    }
+
+    function drawStrokeSegment(ctx, from, to, pen) {
+      const dist = Math.hypot(to.x - from.x, to.y - from.y);
+      const rawPressure = to.pressure !== undefined ? to.pressure : 0.7;
+      const pFactor = state.pressureEnabled ? clamp(rawPressure, 0.1, 1.0) : 0.75;
+      const size = Math.max(1, pen.size * (state.pressureEnabled ? (0.18 + 1.05 * pFactor) : 1));
+      const baseAlpha = (pen.opacity / 100);
+      const alpha = state.pressureEnabled ? clamp(baseAlpha * (0.45 + 0.65 * pFactor), 0.05, 1) : baseAlpha;
+      ctx.save();
+      ctx.globalCompositeOperation = pen.type === 'eraser' ? 'destination-out' : 'source-over';
+      ctx.globalAlpha = pen.type === 'airbrush' ? alpha * 0.25 : (pen.type === 'felt' ? alpha * 0.6 : alpha);
+      ctx.fillStyle = state.color;
+      ctx.strokeStyle = state.color;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (pen.softness > 0) {
+        ctx.shadowColor = state.color;
+        ctx.shadowBlur = pen.softness;
+      }
+
+      if (pen.type === 'calligraphy') {
+        const steps = Math.max(1, Math.ceil(dist));
+        const rad = (pen.angle * Math.PI) / 180;
+        const dx = Math.cos(rad) * (size / 2);
+        const dy = Math.sin(rad) * (size / 2);
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const x = from.x + (to.x - from.x) * (i / steps);
+          const y = from.y + (to.y - from.y) * (i / steps);
+          ctx.moveTo(x - dx, y - dy);
+          ctx.lineTo(x + dx, y + dy);
+        }
+        ctx.lineWidth = Math.max(1.5, size * 0.22);
+        ctx.stroke();
+      } else if (pen.type === 'pencil') {
+        const steps = Math.max(1, Math.ceil(dist / 1.5));
+        for (let i = 0; i <= steps; i++) {
+          const x = from.x + (to.x - from.x) * (i / steps);
+          const y = from.y + (to.y - from.y) * (i / steps);
+          for (let d = 0; d < 4; d++) {
+            const jx = (Math.random() - 0.5) * size;
+            const jy = (Math.random() - 0.5) * size;
+            ctx.globalAlpha = alpha * (0.25 + Math.random() * 0.55);
+            ctx.fillRect(x + jx, y + jy, 1.5, 1.5);
+          }
+        }
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.lineWidth = size;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // --- Flood Fill (Paint Bucket) ---
+    function floodFill(startX, startY) {
+      const layer = getActiveLayer();
+      if (!layer || !layer.visible) return;
+      const x = Math.floor(startX), y = Math.floor(startY);
+      if (x < 0 || y < 0 || x >= state.width || y >= state.height) return;
+
+      const img = layer.ctx.getImageData(0, 0, state.width, state.height);
+      const data = img.data;
+      const idx = (y * state.width + x) * 4;
+      const tr = data[idx], tg = data[idx + 1], tb = data[idx + 2], ta = data[idx + 3];
+      const fill = hexToRgb(state.color);
+      if (!fill) return;
+      if (tr === fill.r && tg === fill.g && tb === fill.b && ta === 255) return;
+
+      const tol = 28;
+      const match = (i) =>
+        Math.abs(data[i] - tr) <= tol &&
+        Math.abs(data[i + 1] - tg) <= tol &&
+        Math.abs(data[i + 2] - tb) <= tol &&
+        Math.abs(data[i + 3] - ta) <= tol;
+
+      const stack = [[x, y]];
+      while (stack.length) {
+        const [cx, cy] = stack.pop();
+        if (cx < 0 || cy < 0 || cx >= state.width || cy >= state.height) continue;
+        const i = (cy * state.width + cx) * 4;
+        if (!match(i)) continue;
+        data[i] = fill.r; data[i + 1] = fill.g; data[i + 2] = fill.b; data[i + 3] = 255;
+        stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+      }
+
+      layer.ctx.putImageData(img, 0, 0);
+      saveHistorySnapshot(layer);
+      renderLayersUI();
+      incrementStrokeCount();
+    }
+
+    // --- Tools ---
+    function setTool(tool, syncBrush = true) {
+      state.tool = tool;
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const active = btn.dataset.tool === tool;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('dark:text-slate-300', !active);
+      });
+      dom.overlay.className = '';
+      if (tool === 'pan') dom.overlay.classList.add('tool-pan');
+      else if (tool === 'eyedropper') dom.overlay.classList.add('tool-eyedropper');
+      else if (tool === 'bucket') dom.overlay.classList.add('tool-bucket');
+
+      if (syncBrush && tool === 'eraser') {
+        const er = STANDARD_PENS.find(p => p.id === 'eraser');
+        if (er) selectPen(er);
+      } else if (syncBrush && tool === 'brush' && state.pen.type === 'eraser') {
+        selectPen(state.lastBrushPen || STANDARD_PENS[0]);
+      }
+    }
+
+    function getCanvasCoords(e) {
+      const rect = dom.overlay.getBoundingClientRect();
+      // Distinguish true stylus/pen pressure from mouse/touch defaults
+      const isPen = e.pointerType === 'pen';
+      const pressure = isPen
+        ? (e.pressure > 0 ? e.pressure : 0.5)
+        : (e.pressure && e.pressure !== 0.5 ? e.pressure : 0.7);
+      return {
+        x: (e.clientX - rect.left) * (state.width / rect.width),
+        y: (e.clientY - rect.top) * (state.height / rect.height),
+        pressure,
+        isPen
+      };
+    }
+
+    // --- Pointer Drawing Handlers (with Stylus Pressure & 2-Finger Pinch Zoom) ---
+    dom.overlay.addEventListener('pointerdown', (e) => {
+      dom.overlay.setPointerCapture(e.pointerId);
+      state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      // Two-finger pinch-to-zoom on mobile/tablets
+      if (state.activePointers.size === 2) {
+        state.isDrawing = false;
+        const pts = Array.from(state.activePointers.values());
+        state.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        return;
+      }
+
+      const pt = getCanvasCoords(e);
+
+      if (state.tool === 'pan') {
+        state.isPanning = true;
+        state.panStart = { x: e.clientX - state.panX, y: e.clientY - state.panY };
+        return;
+      }
+      if (state.tool === 'eyedropper') {
+        const flat = getFlattenedCanvas();
+        const px = flat.getContext('2d').getImageData(clamp(Math.floor(pt.x), 0, state.width - 1), clamp(Math.floor(pt.y), 0, state.height - 1), 1, 1).data;
+        setColorFromRgb(px[0], px[1], px[2]);
+        showToast(`Picked ${state.color.toUpperCase()}`);
+        setTool('brush');
+        return;
+      }
+      if (state.tool === 'bucket') {
+        floodFill(pt.x, pt.y);
+        return;
+      }
+
+      const layer = getActiveLayer();
+      if (!layer || !layer.visible) {
+        showToast('Select a visible layer to draw.');
+        return;
+      }
+      state.isDrawing = true;
+      state.lastPoint = pt;
+      state.smoothPoint = pt;
+      addRecentColor(state.color);
+      drawStrokeSegment(layer.ctx, pt, pt, state.pen);
+    });
+
+    dom.overlay.addEventListener('pointermove', (e) => {
+      if (state.activePointers.has(e.pointerId)) {
+        state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (state.activePointers.size === 2) {
+        const pts = Array.from(state.activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (state.lastPinchDist) {
+          const delta = dist / state.lastPinchDist;
+          state.zoom = clamp(state.zoom * delta, 0.25, 3);
+          applyViewportTransform();
+        }
+        state.lastPinchDist = dist;
+        return;
+      }
+      if (state.isPanning && state.panStart) {
+        state.panX = e.clientX - state.panStart.x;
+        state.panY = e.clientY - state.panStart.y;
+        applyViewportTransform();
+        return;
+      }
+      if (!state.isDrawing) return;
+      const layer = getActiveLayer();
+      if (!layer) return;
+      const raw = getCanvasCoords(e);
+      const factor = 1 - (state.pen.smoothing / 100) * 0.85;
+      const next = {
+        x: state.smoothPoint.x + (raw.x - state.smoothPoint.x) * factor,
+        y: state.smoothPoint.y + (raw.y - state.smoothPoint.y) * factor,
+        pressure: raw.pressure
+      };
+      drawStrokeSegment(layer.ctx, state.lastPoint, next, state.pen);
+      state.lastPoint = next;
+      state.smoothPoint = next;
+    });
+
+    const endInteraction = (e) => {
+      if (e && e.pointerId !== undefined) {
+        state.activePointers.delete(e.pointerId);
+      }
+      if (state.activePointers.size < 2) {
+        state.lastPinchDist = null;
+      }
+      if (state.isPanning) {
+        state.isPanning = false;
+        state.panStart = null;
+        return;
+      }
+      if (!state.isDrawing) return;
+      state.isDrawing = false;
+      const layer = getActiveLayer();
+      if (layer) {
+        saveHistorySnapshot(layer);
+        renderLayersUI();
+        incrementStrokeCount();
+      }
+    };
+    dom.overlay.addEventListener('pointerup', endInteraction);
+    dom.overlay.addEventListener('pointercancel', endInteraction);
+    dom.overlay.addEventListener('pointerleave', endInteraction);
+
+    // --- Built-in Canvas Gallery & Auto-Save (Every 160 Strokes) ---
+    function updateStrokeCounterUI() {
+      if (!dom.strokeCounterPill) return;
+      const mod = state.strokeCount % AUTOSAVE_INTERVAL;
+      dom.strokeCounterPill.textContent = `${mod}/${AUTOSAVE_INTERVAL}`;
+    }
+
+    function incrementStrokeCount() {
+      state.strokeCount++;
+      updateStrokeCounterUI();
+      if (state.strokeCount > 0 && state.strokeCount % AUTOSAVE_INTERVAL === 0) {
+        saveCurrentCanvasToGallery({ isAutoSave: true });
+      }
+    }
+
+    function getFlattenedCanvas() {
+      const c = document.createElement('canvas');
+      c.width = state.width;
+      c.height = state.height;
+      const ctx = c.getContext('2d');
+      if (state.bgVisible) {
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+      state.layers.forEach(l => {
+        if (!l.visible) return;
+        ctx.save();
+        ctx.globalAlpha = l.opacity;
+        ctx.globalCompositeOperation = l.blendMode === 'normal' ? 'source-over' : l.blendMode;
+        ctx.drawImage(l.canvas, 0, 0);
+        ctx.restore();
+      });
+      return c;
+    }
+
+    function createThumbnailDataURL(maxW = 160) {
+      const flat = getFlattenedCanvas();
+      const scale = Math.min(1, maxW / flat.width);
+      const thumb = document.createElement('canvas');
+      thumb.width = Math.max(1, Math.round(flat.width * scale));
+      thumb.height = Math.max(1, Math.round(flat.height * scale));
+      thumb.getContext('2d').drawImage(flat, 0, 0, thumb.width, thumb.height);
+      return thumb.toDataURL('image/jpeg', 0.75);
+    }
+
+    function loadGalleryFromStorage() {
+      try {
+        const raw = localStorage.getItem(GALLERY_STORAGE_KEY);
+        state.savedCanvases = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        state.savedCanvases = [];
+      }
+      renderGalleryList();
+    }
+
+    function persistGallery() {
+      try {
+        localStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(state.savedCanvases));
+        return true;
+      } catch (e) {
+        showToast('Storage full! Delete an older canvas to save.');
+        return false;
+      }
+    }
+
+    function saveCurrentCanvasToGallery({ isAutoSave = false } = {}) {
+      if (!state.currentCanvasId) state.currentCanvasId = 'canvas_' + Date.now();
+      const entry = {
+        id: state.currentCanvasId,
+        name: state.currentCanvasName || 'Untitled Inkling',
+        width: state.width,
+        height: state.height,
+        bgVisible: state.bgVisible,
+        bgColor: state.bgColor,
+        strokeCount: state.strokeCount,
+        updatedAt: Date.now(),
+        thumbnail: createThumbnailDataURL(160),
+        layers: state.layers.map(l => ({
+          name: l.name,
+          visible: l.visible,
+          opacity: l.opacity,
+          blendMode: l.blendMode,
+          dataUrl: l.canvas.toDataURL('image/png')
+        }))
+      };
+
+      const existingIdx = state.savedCanvases.findIndex(c => c.id === entry.id);
+      if (existingIdx !== -1) state.savedCanvases.splice(existingIdx, 1);
+      state.savedCanvases.unshift(entry);
+
+      if (persistGallery()) {
+        renderGalleryList();
+        showToast(isAutoSave ? `Auto-saved to Gallery (${state.strokeCount} strokes)` : `Saved "${entry.name}" to Canvases`);
+      }
+    }
+
+    function loadCanvasFromGallery(id) {
+      const entry = state.savedCanvases.find(c => c.id === id);
+      if (!entry) return;
+
+      state.currentCanvasId = entry.id;
+      state.currentCanvasName = entry.name;
+      state.width = entry.width;
+      state.height = entry.height;
+      state.strokeCount = entry.strokeCount || 0;
+      state.bgVisible = entry.bgVisible !== false;
+      state.bgColor = entry.bgColor || '#ffffff';
+      state.layers = [];
+      state.layerCounter = 0;
+
+      dom.canvasStage.style.width = `${state.width}px`;
+      dom.canvasStage.style.height = `${state.height}px`;
+      dom.overlay.width = state.width;
+      dom.overlay.height = state.height;
+      dom.guideOverlay.width = state.width;
+      dom.guideOverlay.height = state.height;
+      dom.canvasDimsLabel.textContent = `${state.width} × ${state.height}`;
+      dom.bgLayer.style.display = state.bgVisible ? 'block' : 'none';
+      dom.bgLayer.style.backgroundColor = state.bgColor;
+      dom.bgColorPicker.value = state.bgColor;
+      dom.bgEyeIcon.setAttribute('data-lucide', state.bgVisible ? 'eye' : 'eye-off');
+      updateStrokeCounterUI();
+
+      const savedLayers = entry.layers && entry.layers.length ? entry.layers : [];
+      if (savedLayers.length === 0) {
+        createLayer('Sketch Layer');
+        fitCanvasToViewport();
+        renderGuideOverlay();
+        return;
+      }
+
+      let loaded = 0;
+      savedLayers.forEach(sl => {
+        const layer = createLayer(sl.name);
+        layer.visible = sl.visible !== false;
+        layer.opacity = sl.opacity ?? 1;
+        layer.blendMode = sl.blendMode || 'normal';
+        const img = new Image();
+        img.onload = () => {
+          layer.ctx.drawImage(img, 0, 0);
+          layer.history = [layer.ctx.getImageData(0, 0, state.width, state.height)];
+          layer.historyIndex = 0;
+          loaded++;
+          if (loaded === savedLayers.length) {
+            syncCanvasDOM();
+            renderLayersUI();
+            updateHistoryButtons();
+          }
+        };
+        img.src = sl.dataUrl;
+      });
+
+      renderGuideOverlay();
+      fitCanvasToViewport();
+      dom.galleryDropdown.classList.add('hidden');
+      showToast(`Loaded "${entry.name}"`);
+    }
+
+    function deleteCanvasFromGallery(id) {
+      state.savedCanvases = state.savedCanvases.filter(c => c.id !== id);
+      persistGallery();
+      renderGalleryList();
+      showToast('Deleted canvas from gallery');
+    }
+
+    function renderGalleryList() {
+      if (!dom.galleryList) return;
+      if (state.savedCanvases.length === 0) {
+        dom.galleryList.innerHTML = '<p class="text-[11px] text-slate-400 italic text-center py-6">No saved canvases yet. Draw 160 strokes or click Save.</p>';
+        return;
+      }
+      dom.galleryList.innerHTML = '';
+      state.savedCanvases.forEach(item => {
+        const isCurrent = item.id === state.currentCanvasId;
+        const ts = new Date(item.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const row = document.createElement('div');
+        row.className = `flex items-center gap-2.5 p-2 rounded-xl border transition cursor-pointer ${
+          isCurrent
+            ? 'bg-indigo-50/90 border-indigo-400 dark:bg-indigo-500/15 dark:border-indigo-500/60'
+            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+        row.innerHTML = `
+          <div class="w-12 h-12 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600 shrink-0 checkerboard bg-white">
+            <img src="${item.thumbnail}" alt="${item.name}" class="w-full h-full object-cover" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-semibold truncate">${item.name}</div>
+            <div class="text-[10px] text-slate-400">${item.width} × ${item.height} · ${item.strokeCount || 0} strokes</div>
+            <div class="text-[10px] text-slate-400">${ts}</div>
+          </div>
+          <button title="Delete Canvas" class="del-canvas-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition shrink-0">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        row.onclick = () => loadCanvasFromGallery(item.id);
+        row.querySelector('.del-canvas-btn').onclick = (e) => {
+          e.stopPropagation();
+          deleteCanvasFromGallery(item.id);
+        };
+        dom.galleryList.appendChild(row);
+      });
+      lucide.createIcons();
+    }
+
+    // --- Export PNG / Save to Device's Gallery ---
+    function exportPNG() {
+      const c = getFlattenedCanvas();
+      const filename = `inkling-artwork-${Date.now()}.png`;
+      const fallbackDownload = () => {
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = c.toDataURL('image/png');
+        a.click();
+        showToast('Saved PNG to your device!');
+      };
+
+      if (navigator.canShare && c.toBlob) {
+        c.toBlob(async (blob) => {
+          if (!blob) { fallbackDownload(); return; }
+          const file = new File([blob], filename, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: state.currentCanvasName || 'Inkling Artwork' });
+              showToast('Shared to device gallery!');
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          fallbackDownload();
+        }, 'image/png');
+      } else {
+        fallbackDownload();
+      }
+    }
+
+    // --- New Canvas Presets Modal ---
+    function renderPresetsModal() {
+      dom.canvasPresetsGrid.innerHTML = '';
+      CANVAS_PRESETS.forEach(p => {
+        const card = document.createElement('button');
+        card.className = 'p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-500/10 transition text-left flex flex-col gap-1.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <i data-lucide="${p.icon}" class="w-4 h-4 text-indigo-500"></i>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">${p.ratio}</span>
+          </div>
+          <div class="text-xs font-bold">${p.name}</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400">${p.w} × ${p.h} · ${p.desc}</div>
+        `;
+        card.onclick = () => {
+          initCanvasSize(p.w, p.h, p.ratio, p.name);
+          dom.newCanvasModal.classList.add('hidden');
+          dom.newCanvasModal.classList.remove('flex');
+          showToast(`Created ${p.name}`);
+        };
+        dom.canvasPresetsGrid.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    // --- Wire Up UI Events ---
+    document.getElementById('btn-new-canvas').onclick = () => {
+      renderPresetsModal();
+      dom.newCanvasModal.classList.remove('hidden');
+      dom.newCanvasModal.classList.add('flex');
+    };
+    document.getElementById('btn-close-new-modal').onclick = () => {
+      dom.newCanvasModal.classList.add('hidden');
+      dom.newCanvasModal.classList.remove('flex');
+    };
+    dom.btnUndo.onclick = undo;
+    dom.btnRedo.onclick = redo;
+    document.getElementById('btn-zoom-in').onclick = () => { state.zoom = clamp(state.zoom + 0.15, 0.25, 3); applyViewportTransform(); };
+    document.getElementById('btn-zoom-out').onclick = () => { state.zoom = clamp(state.zoom - 0.15, 0.25, 3); applyViewportTransform(); };
+    document.getElementById('btn-zoom-reset').onclick = fitCanvasToViewport;
+    document.getElementById('btn-export').onclick = exportPNG;
+    document.getElementById('btn-theme').onclick = () => {
+      document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('inkling_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
+    };
+
+    // Guides menu
+    document.getElementById('btn-guides').onclick = (e) => {
+      e.stopPropagation();
+      dom.guidesMenu.classList.toggle('hidden');
+      dom.galleryDropdown.classList.add('hidden');
+    };
+    document.querySelectorAll('.guide-opt').forEach(btn => {
+      btn.onclick = () => {
+        state.guide = btn.dataset.guide;
+        renderGuideOverlay();
+        dom.guidesMenu.classList.add('hidden');
+      };
+    });
+
+    // Saved Canvases Gallery Dropdown
+    document.getElementById('btn-gallery-tab').onclick = (e) => {
+      e.stopPropagation();
+      dom.galleryDropdown.classList.toggle('hidden');
+      dom.guidesMenu.classList.add('hidden');
+      renderGalleryList();
+    };
+    dom.galleryDropdown.addEventListener('click', (e) => e.stopPropagation());
+    document.getElementById('btn-gallery-save-now').onclick = () => saveCurrentCanvasToGallery({ isAutoSave: false });
+    document.getElementById('btn-gallery-new').onclick = () => {
+      dom.galleryDropdown.classList.add('hidden');
+      renderPresetsModal();
+      dom.newCanvasModal.classList.remove('hidden');
+      dom.newCanvasModal.classList.add('flex');
+    };
+    document.addEventListener('click', () => {
+      dom.guidesMenu.classList.add('hidden');
+      dom.galleryDropdown.classList.add('hidden');
+    });
+
+    // Left Tool Rail
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.onclick = () => setTool(btn.dataset.tool);
+    });
+    document.getElementById('btn-clear-layer').onclick = () => {
+      const layer = getActiveLayer();
+      if (!layer) return;
+      openModal({
+        title: 'Clear Layer',
+        desc: `Erase everything on "${layer.name}"?`,
+        showInput: false,
+        confirmText: 'Clear Layer',
+        onConfirm: () => {
+          layer.ctx.clearRect(0, 0, state.width, state.height);
+          saveHistorySnapshot(layer);
+          renderLayersUI();
+          incrementStrokeCount();
+          showToast(`Cleared ${layer.name}`);
+        }
+      });
+    };
+
+    // Right Panel Tabs
+    document.querySelectorAll('.panel-tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.panel-tab').forEach(t => {
+          t.classList.remove('bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
+          t.classList.add('text-slate-500', 'dark:text-slate-400');
+        });
+        tab.classList.add('bg-white', 'dark:bg-slate-800', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
+        tab.classList.remove('text-slate-500', 'dark:text-slate-400');
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.remove('hidden');
+      };
+    });
+
+    // Color Inputs
+    dom.hexInput.addEventListener('input', (e) => {
+      if (/^#?[0-9a-fA-F]{6}$/.test(e.target.value.trim())) setColorFromHex(e.target.value);
+    });
+    [
+      [dom.rgbRSlider, dom.rgbRNum],
+      [dom.rgbGSlider, dom.rgbGNum],
+      [dom.rgbBSlider, dom.rgbBNum]
+    ].forEach(([slider, num]) => {
+      const handler = () => setColorFromRgb(dom.rgbRSlider.value, dom.rgbGSlider.value, dom.rgbBSlider.value);
+      slider.addEventListener('input', handler);
+      num.addEventListener('input', () => setColorFromRgb(dom.rgbRNum.value, dom.rgbGNum.value, dom.rgbBNum.value));
+    });
+
+    // Pen Studio Sliders
+    dom.optSize.oninput = (e) => { state.pen.size = Number(e.target.value); dom.valSize.textContent = `${state.pen.size} px`; renderBrushPreview(); };
+    dom.optOpacity.oninput = (e) => { state.pen.opacity = Number(e.target.value); dom.valOpacity.textContent = `${state.pen.opacity}%`; renderBrushPreview(); };
+    dom.optSmoothing.oninput = (e) => { state.pen.smoothing = Number(e.target.value); dom.valSmoothing.textContent = `${state.pen.smoothing}%`; renderBrushPreview(); };
+    dom.optSoftness.oninput = (e) => { state.pen.softness = Number(e.target.value); dom.valSoftness.textContent = `${state.pen.softness} px`; renderBrushPreview(); };
+    dom.optAngle.oninput = (e) => { state.pen.angle = Number(e.target.value); dom.valAngle.textContent = `${state.pen.angle}°`; renderBrushPreview(); };
+    if (dom.optPressure) {
+      dom.optPressure.onchange = (e) => {
+        state.pressureEnabled = e.target.checked;
+        renderBrushPreview();
+        showToast(state.pressureEnabled ? 'Pen pressure enabled' : 'Pen pressure disabled');
+      };
+    }
+
+    const btnSavePen = document.getElementById('btn-save-pen');
+    if (btnSavePen) {
+      btnSavePen.onclick = () => {
+        openModal({
+          title: 'Save Custom Pen',
+          desc: 'Give your custom brush a name to save it in My Pens.',
+          showInput: true,
+          placeholder: 'e.g., Soft Ink Liner',
+          defaultValue: `${state.pen.name} Custom`,
+          confirmText: 'Save Pen',
+          onConfirm: (rawName) => {
+            const name = (rawName || '').trim() || 'Custom Pen';
+            const customPen = {
+              ...state.pen,
+              id: 'custom_' + Date.now(),
+              name,
+              desc: `${state.pen.size}px · ${state.pen.opacity}% opacity`
+            };
+            state.customPens.unshift(customPen);
+            try { localStorage.setItem(CUSTOM_PENS_KEY, JSON.stringify(state.customPens)); } catch (e) {}
+            state.activePenId = customPen.id;
+            dom.activePenBadge.textContent = customPen.name;
+            renderStandardPens();
+            renderCustomPens();
+            showToast(`Saved "${name}" to My Pens`);
+          }
+        });
+      };
+    }
+
+    // Mobile Studio Panel Drawer Toggle
+    const toggleMobilePanel = (forceOpen) => {
+      if (!dom.rightPanel || !dom.mobileBackdrop) return;
+      const isClosed = dom.rightPanel.classList.contains('mobile-closed');
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isClosed;
+      dom.rightPanel.classList.toggle('mobile-closed', !shouldOpen);
+      dom.mobileBackdrop.classList.toggle('hidden', !shouldOpen);
+    };
+    if (dom.btnTogglePanel) dom.btnTogglePanel.onclick = () => toggleMobilePanel();
+    if (dom.mobileBackdrop) dom.mobileBackdrop.onclick = () => toggleMobilePanel(false);
+    if (dom.railColorSwatch) {
+      dom.railColorSwatch.onclick = () => {
+        toggleMobilePanel(true);
+        const colorTab = document.querySelector('.panel-tab[data-tab="color"]');
+        if (colorTab) colorTab.click();
+      };
+    }
+
+    // Layer Controls
+    document.getElementById('btn-add-layer').onclick = () => createLayer();
+    document.getElementById('btn-dup-layer').onclick = () => {
+      const src = getActiveLayer();
+      if (!src) return;
+      const copy = createLayer(`${src.name} Copy`);
+      copy.opacity = src.opacity;
+      copy.blendMode = src.blendMode;
+      copy.ctx.drawImage(src.canvas, 0, 0);
+      saveHistorySnapshot(copy);
+      syncCanvasDOM();
+      renderLayersUI();
+    };
+    document.getElementById('btn-del-layer').onclick = () => {
+      if (state.layers.length <= 1) { showToast('You need at least one layer.'); return; }
+      const idx = state.layers.findIndex(l => l.id === state.activeLayerId);
+      if (idx === -1) return;
+      state.layers.splice(idx, 1);
+      state.activeLayerId = state.layers[Math.max(0, idx - 1)].id;
+      syncCanvasDOM();
+      renderLayersUI();
+      updateHistoryButtons();
+    };
+    dom.layerBlend.onchange = (e) => {
+      const layer = getActiveLayer();
+      if (!layer) return;
+      layer.blendMode = e.target.value;
+      syncCanvasDOM();
+      renderLayersUI();
+    };
+    dom.layerOpacity.oninput = (e) => {
+      const layer = getActiveLayer();
+      if (!layer) return;
+      layer.opacity = Number(e.target.value) / 100;
+      dom.valLayerOpacity.textContent = `${e.target.value}%`;
+      syncCanvasDOM();
+      renderLayersUI();
+    };
+
+    // Background Layer Controls
+    document.getElementById('btn-toggle-bg').onclick = () => {
+      state.bgVisible = !state.bgVisible;
+      dom.bgLayer.style.display = state.bgVisible ? 'block' : 'none';
+      dom.bgEyeIcon.setAttribute('data-lucide', state.bgVisible ? 'eye' : 'eye-off');
+      lucide.createIcons();
+    };
+    document.getElementById('bg-preset-white').onclick = () => { state.bgVisible = true; state.bgColor = '#ffffff'; dom.bgLayer.style.display = 'block'; dom.bgLayer.style.backgroundColor = '#ffffff'; dom.bgColorPicker.value = '#ffffff'; };
+    document.getElementById('bg-preset-dark').onclick = () => { state.bgVisible = true; state.bgColor = '#0f172a'; dom.bgLayer.style.display = 'block'; dom.bgLayer.style.backgroundColor = '#0f172a'; dom.bgColorPicker.value = '#0f172a'; };
+    document.getElementById('bg-preset-trans').onclick = () => { state.bgVisible = false; dom.bgLayer.style.display = 'none'; dom.bgEyeIcon.setAttribute('data-lucide', 'eye-off'); lucide.createIcons(); };
+    dom.bgColorPicker.oninput = (e) => { state.bgVisible = true; state.bgColor = e.target.value; dom.bgLayer.style.display = 'block'; dom.bgLayer.style.backgroundColor = e.target.value; };
+
+    // Modal Buttons
+    dom.modalCancel.onclick = closeModal;
+    dom.modalConfirm.onclick = () => {
+      if (modalConfirmCallback) modalConfirmCallback(dom.modalInput.value);
+      closeModal();
+    };
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+      else if (e.key.toLowerCase() === 'b') setTool('brush');
+      else if (e.key.toLowerCase() === 'e') setTool('eraser');
+      else if (e.key.toLowerCase() === 'i') setTool('eyedropper');
+      else if (e.key.toLowerCase() === 'g') setTool('bucket');
+      else if (e.key.toLowerCase() === 'h') setTool('pan');
+    });
+
+    // --- Boot ---
+    window.addEventListener('load', () => {
+      loadCustomPens();
+      loadRecentColors();
+      loadGalleryFromStorage();
+      renderStarterPalette();
+      initCanvasSize(800, 800, '1:1');
+      selectPen(STANDARD_PENS[0]);
+      syncColorUI();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
