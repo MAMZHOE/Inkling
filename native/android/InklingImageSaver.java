@@ -31,19 +31,6 @@ public final class InklingImageSaver {
             return ERROR_PREFIX + "The image is too large to save.";
         }
 
-        @JavascriptInterface
-        public String openDiscordInvite() {
-            try {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/Hq3E3SrQCC"));
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(intent);
-                return "opened";
-            } catch (Exception error) {
-                String message = error.getMessage();
-                return ERROR_PREFIX + (message == null ? "No browser is available." : message);
-            }
-        }
-
         Uri imageUri = null;
         try {
             String name = sanitizeName(requestedName);
@@ -92,6 +79,19 @@ public final class InklingImageSaver {
             if (imageUri != null) context.getContentResolver().delete(imageUri, null, null);
             String message = error.getMessage();
             return ERROR_PREFIX + (message == null ? "Device storage is unavailable." : message);
+        }
+    }
+
+    @JavascriptInterface
+    public String openDiscordInvite() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/Hq3E3SrQCC"));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            return "opened";
+        } catch (Exception error) {
+            String message = error.getMessage();
+            return ERROR_PREFIX + (message == null ? "No browser is available." : message);
         }
     }
 
