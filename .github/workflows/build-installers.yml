@@ -31,6 +31,8 @@ jobs:
       - run: npm run build:web
       - run: npx cap add android
       - run: npm run build:android
+      - run: ./gradlew assembleDebug
+        working-directory: android
       - uses: actions/upload-artifact@v7
         with:
           name: inkling-android-apk
