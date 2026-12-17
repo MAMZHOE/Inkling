@@ -138,10 +138,81 @@
         pointer-events: none;
         opacity: 0;
       }
+      #studio-workspace.left-handed #right-panel {
+        left: 0;
+        right: auto;
+        box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
+      }
+      #studio-workspace.left-handed #right-panel.mobile-closed {
+        transform: translateX(-100%);
+      }
+    }
+    #studio-workspace.left-handed #tool-rail {
+      order: 3;
+      border-right: 0;
+      border-left: 1px solid #e2e8f0;
+    }
+    .dark #studio-workspace.left-handed #tool-rail {
+      border-left-color: #1e293b;
+    }
+    #studio-workspace.left-handed #viewport {
+      order: 2;
+    }
+    #studio-workspace.left-handed #right-panel {
+      order: 1;
+      border-left: 0;
+      border-right: 1px solid #e2e8f0;
+    }
+    .dark #studio-workspace.left-handed #right-panel {
+      border-right-color: #1e293b;
+    }
+    #studio-workspace.left-handed #canvas-info-pill {
+      left: auto;
+      right: 4rem;
+    }
+
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: #f8fafc;
+      text-align: center;
+      background: radial-gradient(ellipse at 50% 42%, #312e81 0%, #171329 42%, #09090b 100%);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 450ms ease, visibility 450ms ease;
+    }
+    #boot-splash.is-dismissed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-splash-content {
+      animation: boot-splash-arrive 650ms ease-out both;
+    }
+    @keyframes boot-splash-arrive {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #boot-splash { transition-duration: 1ms; }
+      .boot-splash-content { animation: none; }
     }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 flex flex-col">
+
+  <div id="boot-splash" role="status" aria-live="polite" aria-label="Inkling by Forbidden Fruit">
+    <div class="boot-splash-content">
+      <p class="text-xs font-semibold uppercase tracking-[0.3em] text-indigo-300 mb-3">Inkling</p>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">product of Forbidden Fruit</h1>
+      <p class="mt-4 text-base sm:text-lg text-slate-300"><em>scripts done badly!</em></p>
+    </div>
+  </div>
 
   <!-- TOP TOOLBAR (Compact ibis Paint-inspired) -->
   <header class="h-14 shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-4 flex items-center justify-between gap-2 z-30 shadow-sm">
@@ -226,11 +297,27 @@
       </div>
     </div>
 
-    <!-- Right Actions: Theme, Export -->
+    <!-- Right Actions: Settings, Theme, Export -->
     <div class="flex items-center gap-1.5">
       <button id="btn-toggle-panel" title="Toggle Studio Panel" class="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-indigo-600 dark:text-indigo-400">
         <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
       </button>
+      <div class="relative">
+        <button id="btn-settings" title="Settings" aria-label="Settings" aria-controls="settings-menu" aria-expanded="false" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+        </button>
+        <div id="settings-menu" class="hidden absolute right-0 top-10 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-3 z-50">
+          <p class="px-1 pb-2 mb-2 border-b border-slate-200 dark:border-slate-800 text-xs font-bold">Settings</p>
+          <label for="left-handed-toggle" class="flex items-center justify-between gap-3 px-1 py-2 text-xs font-medium cursor-pointer">
+            <span>Left-handed layout</span>
+            <input id="left-handed-toggle" type="checkbox" class="w-4 h-4 accent-indigo-600 cursor-pointer" />
+          </label>
+          <button id="btn-copy-discord" class="w-full mt-1 px-2.5 py-2 rounded-lg text-left text-xs font-medium flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="copy" class="w-4 h-4 text-indigo-500"></i>
+            Copy Discord invite
+          </button>
+        </div>
+      </div>
       <button id="btn-theme" title="Toggle Dark/Light Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
         <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
@@ -243,10 +330,10 @@
   </header>
 
   <!-- MAIN WORKSPACE -->
-  <div class="flex-1 flex overflow-hidden relative">
+  <div id="studio-workspace" class="flex-1 flex overflow-hidden relative">
 
     <!-- LEFT TOOL RAIL (ibis Paint-style) -->
-    <aside class="w-12 sm:w-14 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col items-center py-3 gap-2 z-20">
+    <aside id="tool-rail" class="w-12 sm:w-14 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col items-center py-3 gap-2 z-20">
       <button data-tool="brush" title="Brush (B)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition bg-indigo-600 text-white shadow-sm">
         <i data-lucide="paintbrush" class="w-4 h-4 sm:w-5 sm:h-5"></i>
       </button>
@@ -554,6 +641,7 @@
     const GALLERY_STORAGE_KEY = 'inkling_saved_canvases';
     const CUSTOM_PENS_KEY = 'inkling_custom_pens';
     const RECENT_COLORS_KEY = 'inkling_recent_colors';
+    const LEFT_HANDED_STORAGE_KEY = 'inkling_left_handed';
 
     // --- Canvas Starter Presets ("Canvas Ideas") ---
     const CANVAS_PRESETS = [
@@ -682,6 +770,10 @@
       modalCancel: document.getElementById('modal-cancel'),
       modalConfirm: document.getElementById('modal-confirm'),
       toastContainer: document.getElementById('toast-container'),
+      workspace: document.getElementById('studio-workspace'),
+      settingsMenu: document.getElementById('settings-menu'),
+      btnSettings: document.getElementById('btn-settings'),
+      leftHandedToggle: document.getElementById('left-handed-toggle'),
       rightPanel: document.getElementById('right-panel'),
       mobileBackdrop: document.getElementById('mobile-panel-backdrop'),
       btnTogglePanel: document.getElementById('btn-toggle-panel')
@@ -698,6 +790,52 @@
         el.style.transform = 'translateY(8px)';
         setTimeout(() => el.remove(), 220);
       }, 2200);
+    }
+
+    function setLeftHandedMode(enabled, persist = true) {
+      dom.workspace.classList.toggle('left-handed', enabled);
+      dom.leftHandedToggle.checked = enabled;
+      if (!persist) return;
+      try {
+        localStorage.setItem(LEFT_HANDED_STORAGE_KEY, String(enabled));
+      } catch (error) {
+        console.error('Unable to save the left-handed setting:', error);
+        showToast('Layout changed, but the setting could not be saved.');
+      }
+    }
+
+    async function copyDiscordInvite() {
+      const invite = 'https://discord.gg/Hq3E3SrQCC';
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(invite);
+            showToast('Discord invite copied to clipboard.');
+            return;
+          } catch (error) {
+            console.warn('Clipboard API failed; trying the compatibility copy method:', error);
+          }
+        }
+        const field = document.createElement('textarea');
+        field.value = invite;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        let copied = false;
+        try {
+          field.select();
+          field.setSelectionRange(0, invite.length);
+          copied = document.execCommand('copy');
+        } finally {
+          field.remove();
+        }
+        if (!copied) throw new Error('Clipboard access was denied');
+        showToast('Discord invite copied to clipboard.');
+      } catch (error) {
+        console.error('Unable to copy the Discord invite:', error);
+        showToast('Could not copy the invite. Please try again.');
+      }
     }
 
     // --- Generic Modal Helper (replaces alert/confirm/prompt) ---
@@ -1764,12 +1902,29 @@
       document.documentElement.classList.toggle('dark');
       try { localStorage.setItem('inkling_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
     };
+    dom.btnSettings.onclick = (e) => {
+      e.stopPropagation();
+      const isOpen = !dom.settingsMenu.classList.contains('hidden');
+      dom.settingsMenu.classList.toggle('hidden', isOpen);
+      dom.btnSettings.setAttribute('aria-expanded', String(!isOpen));
+      dom.guidesMenu.classList.add('hidden');
+      dom.galleryDropdown.classList.add('hidden');
+    };
+    dom.settingsMenu.addEventListener('click', (e) => e.stopPropagation());
+    dom.leftHandedToggle.onchange = () => setLeftHandedMode(dom.leftHandedToggle.checked);
+    document.getElementById('btn-copy-discord').onclick = async () => {
+      dom.settingsMenu.classList.add('hidden');
+      dom.btnSettings.setAttribute('aria-expanded', 'false');
+      await copyDiscordInvite();
+    };
 
     // Guides menu
     document.getElementById('btn-guides').onclick = (e) => {
       e.stopPropagation();
       dom.guidesMenu.classList.toggle('hidden');
       dom.galleryDropdown.classList.add('hidden');
+      dom.settingsMenu.classList.add('hidden');
+      dom.btnSettings.setAttribute('aria-expanded', 'false');
     };
     document.querySelectorAll('.guide-opt').forEach(btn => {
       btn.onclick = () => {
@@ -1784,6 +1939,8 @@
       e.stopPropagation();
       dom.galleryDropdown.classList.toggle('hidden');
       dom.guidesMenu.classList.add('hidden');
+      dom.settingsMenu.classList.add('hidden');
+      dom.btnSettings.setAttribute('aria-expanded', 'false');
       renderGalleryList();
     };
     dom.galleryDropdown.addEventListener('click', (e) => e.stopPropagation());
@@ -1797,6 +1954,8 @@
     document.addEventListener('click', () => {
       dom.guidesMenu.classList.add('hidden');
       dom.galleryDropdown.classList.add('hidden');
+      dom.settingsMenu.classList.add('hidden');
+      dom.btnSettings.setAttribute('aria-expanded', 'false');
     });
 
     // Left Tool Rail
@@ -1983,7 +2142,20 @@
 
     // --- Boot ---
     window.addEventListener('load', () => {
+      const bootSplash = document.getElementById('boot-splash');
+      window.setTimeout(() => {
+        bootSplash.classList.add('is-dismissed');
+        window.setTimeout(() => bootSplash.remove(), 500);
+      }, 900);
+
       loadCustomPens();
+      let leftHanded = false;
+      try {
+        leftHanded = localStorage.getItem(LEFT_HANDED_STORAGE_KEY) === 'true';
+      } catch (error) {
+        console.error('Unable to load the left-handed setting:', error);
+      }
+      setLeftHandedMode(leftHanded, false);
       loadRecentColors();
       loadGalleryFromStorage();
       renderStarterPalette();
