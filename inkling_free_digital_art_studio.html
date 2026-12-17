@@ -1090,7 +1090,7 @@
       const canvas = document.createElement('canvas');
       canvas.width = state.width;
       canvas.height = state.height;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const ctx = canvas.getContext('2d');
       const layer = {
         id: 'layer_' + Date.now() + '_' + state.layerCounter,
         name: name || `Layer ${state.layerCounter}`,
@@ -1665,16 +1665,20 @@
       if (!state.isDrawing) return;
       const layer = getActiveLayer();
       if (!layer) return;
-      const raw = getCanvasCoords(e);
+      const coalesced = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+      const samples = coalesced.length ? coalesced : [e];
       const factor = 1 - (state.pen.smoothing / 100) * 0.85;
-      const next = {
-        x: state.smoothPoint.x + (raw.x - state.smoothPoint.x) * factor,
-        y: state.smoothPoint.y + (raw.y - state.smoothPoint.y) * factor,
-        pressure: raw.pressure
-      };
-      drawStrokeSegment(layer.ctx, state.lastPoint, next, state.pen);
-      state.lastPoint = next;
-      state.smoothPoint = next;
+      for (const sample of samples) {
+        const raw = getCanvasCoords(sample);
+        const next = {
+          x: state.smoothPoint.x + (raw.x - state.smoothPoint.x) * factor,
+          y: state.smoothPoint.y + (raw.y - state.smoothPoint.y) * factor,
+          pressure: raw.pressure
+        };
+        drawStrokeSegment(layer.ctx, state.lastPoint, next, state.pen);
+        state.lastPoint = next;
+        state.smoothPoint = next;
+      }
     });
 
     const endInteraction = (e) => {

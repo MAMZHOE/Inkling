@@ -39,6 +39,27 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+  ios:
+    name: Build unsigned iOS IPA
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - run: npx cap add ios
+      - run: npm run build:ios
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath dist/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - run: mkdir -p dist/ipa/Payload && cp -R dist/ios/Build/Products/Release-iphoneos/App.app dist/ipa/Payload/ && cd dist/ipa && /usr/bin/zip -qr ../Inkling-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inkling-ios-unsigned-ipa
+          path: dist/Inkling-unsigned.ipa
+          if-no-files-found: error
+
   windows:
     name: Build Windows installer
     runs-on: windows-latest
