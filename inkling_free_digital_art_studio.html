@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Inkling — Free Digital Art Studio</title>
+  <title>Inkling</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter -->
@@ -111,6 +111,7 @@
     #drawing-overlay.tool-pan:active { cursor: grabbing; }
     #drawing-overlay.tool-eyedropper { cursor: copy; }
     #drawing-overlay.tool-bucket { cursor: cell; }
+    #drawing-overlay.tool-lasso { cursor: crosshair; }
 
     /* Color wheel canvas */
     #color-wheel-canvas {
@@ -139,6 +140,42 @@
         opacity: 0;
       }
     }
+    body.left-handed #tool-rail {
+      order: 2;
+      border-right: 0;
+      border-left: 1px solid rgb(226 232 240);
+    }
+    html.dark body.left-handed #tool-rail {
+      border-left-color: rgb(30 41 59);
+    }
+    body.left-handed #viewport { order: 1; }
+    body.left-handed #right-panel {
+      order: 0;
+      border-left: 0;
+      border-right: 1px solid rgb(226 232 240);
+    }
+    html.dark body.left-handed #right-panel {
+      border-right-color: rgb(30 41 59);
+    }
+    body.left-handed #canvas-info-pill {
+      left: auto;
+      right: 4rem;
+    }
+    @media (max-width: 767px) {
+      body.left-handed #right-panel {
+        left: 0;
+        right: auto;
+        border-right: 1px solid rgb(226 232 240);
+        border-left: 0;
+        box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
+      }
+      html.dark body.left-handed #right-panel {
+        border-right-color: rgb(30 41 59);
+      }
+      body.left-handed #right-panel.mobile-closed {
+        transform: translateX(-100%);
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 flex flex-col">
@@ -150,12 +187,8 @@
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
         <i data-lucide="droplets" class="w-4 h-4"></i>
       </div>
-      <div class="hidden sm:block leading-none">
-        <h1 class="text-sm font-bold tracking-tight flex items-center gap-1">
-          Inkling
-          <span class="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Free</span>
-        </h1>
-        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">From thought to canvas</p>
+      <div class="leading-none">
+        <h1 class="text-sm font-bold tracking-tight">Inkling</h1>
       </div>
     </div>
 
@@ -235,18 +268,21 @@
         <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
         <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
       </button>
-      <button id="btn-export" title="Save to Device's Gallery (PNG)" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+      <button id="btn-export" title="Save PNG to your device" aria-label="Save PNG to your device" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
         <i data-lucide="download" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">Save to Gallery</span>
+        <span class="hidden sm:inline">Save PNG</span>
+      </button>
+      <button id="btn-settings" title="Settings" aria-label="Settings" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <i data-lucide="settings-2" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
   <!-- MAIN WORKSPACE -->
-  <div class="flex-1 flex overflow-hidden relative">
+  <div id="workspace" class="flex-1 flex overflow-hidden relative">
 
     <!-- LEFT TOOL RAIL (ibis Paint-style) -->
-    <aside class="w-12 sm:w-14 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col items-center py-3 gap-2 z-20">
+    <aside id="tool-rail" class="w-12 sm:w-14 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col items-center py-3 gap-2 z-20">
       <button data-tool="brush" title="Brush (B)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition bg-indigo-600 text-white shadow-sm">
         <i data-lucide="paintbrush" class="w-4 h-4 sm:w-5 sm:h-5"></i>
       </button>
@@ -261,6 +297,9 @@
       </button>
       <button data-tool="pan" title="Pan / Hand (H)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
         <i data-lucide="hand" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+      <button data-tool="lasso" title="Lasso select and move (L)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="lasso-select" class="w-4 h-4 sm:w-5 sm:h-5"></i>
       </button>
 
       <div class="w-6 h-px bg-slate-200 dark:bg-slate-800 my-1"></div>
@@ -506,6 +545,29 @@
     </aside>
   </div>
 
+  <div id="settings-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby="settings-title" class="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 id="settings-title" class="text-base font-bold">Settings</h2>
+        <button id="btn-close-settings" aria-label="Close settings" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+      <label class="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+        <span>
+          <span class="block text-sm font-semibold">Left-handed mode</span>
+          <span class="block text-xs text-slate-500 dark:text-slate-400">Move the tools and studio panel to the opposite sides.</span>
+        </span>
+        <input id="setting-left-handed" type="checkbox" class="h-4 w-4 accent-indigo-600" />
+      </label>
+      <a id="discord-invite" href="https://discord.gg/Hq3E3SrQCC" target="_blank" rel="noopener noreferrer" class="mt-3 flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10">
+        <i data-lucide="message-circle" class="h-4 w-4"></i>
+        Join the Inkling Discord
+        <i data-lucide="external-link" class="ml-auto h-3.5 w-3.5"></i>
+      </a>
+    </section>
+  </div>
+
   <!-- NEW CANVAS / CANVAS IDEAS MODAL (ibis Paint style) -->
   <div id="new-canvas-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl p-5 max-h-[90vh] overflow-y-auto">
@@ -546,7 +608,7 @@
 
   <script>
     /*************************************************************************
-     * INKLING — Free Digital Art Studio (ibis Paint-inspired workflow)
+     * INKLING — Digital Art Studio (ibis Paint-inspired workflow)
      * Single-file architecture: Color Wheel Engine, Layer Engine, Brush Engine
      *************************************************************************/
     const MAX_HISTORY_PER_LAYER = 20;
@@ -590,7 +652,7 @@
       layerCounter: 0,
       bgVisible: true,
       bgColor: '#ffffff',
-      tool: 'brush', // brush | eraser | eyedropper | bucket | pan
+      tool: 'brush', // brush | eraser | eyedropper | bucket | pan | lasso
       guide: 'none', // none | thirds | center | golden
       hsv: { h: 239, s: 0.59, v: 0.95 }, // Default #6366F1
       color: '#6366f1',
@@ -613,7 +675,12 @@
       smoothPoint: null,
       pressureEnabled: true,
       activePointers: new Map(),
-      lastPinchDist: null
+      lastPinchDist: null,
+      selection: null,
+      lassoPoints: [],
+      isLassoSelecting: false,
+      isLassoDragging: false,
+      lassoStart: null
     };
 
     // --- DOM References ---
@@ -684,7 +751,9 @@
       toastContainer: document.getElementById('toast-container'),
       rightPanel: document.getElementById('right-panel'),
       mobileBackdrop: document.getElementById('mobile-panel-backdrop'),
-      btnTogglePanel: document.getElementById('btn-toggle-panel')
+      btnTogglePanel: document.getElementById('btn-toggle-panel'),
+      settingsModal: document.getElementById('settings-modal'),
+      leftHandedSetting: document.getElementById('setting-left-handed')
     };
 
     // --- Toast Notifications ---
@@ -959,6 +1028,7 @@
     }
 
     function initCanvasSize(w, h, label = '', name = null) {
+      clearSelection();
       state.width = w;
       state.height = h;
       state.layers = [];
@@ -1020,7 +1090,7 @@
       const canvas = document.createElement('canvas');
       canvas.width = state.width;
       canvas.height = state.height;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const ctx = canvas.getContext('2d');
       const layer = {
         id: 'layer_' + Date.now() + '_' + state.layerCounter,
         name: name || `Layer ${state.layerCounter}`,
@@ -1073,6 +1143,7 @@
     }
 
     function undo() {
+      clearSelection();
       const layer = getActiveLayer();
       if (!layer || layer.historyIndex <= 0) return;
       layer.historyIndex--;
@@ -1082,6 +1153,7 @@
     }
 
     function redo() {
+      clearSelection();
       const layer = getActiveLayer();
       if (!layer || layer.historyIndex >= layer.history.length - 1) return;
       layer.historyIndex++;
@@ -1125,6 +1197,7 @@
         row.appendChild(controls);
 
         row.onclick = () => {
+          if (state.selection?.layerId !== layer.id) clearSelection();
           state.activeLayerId = layer.id;
           syncCanvasDOM();
           renderLayersUI();
@@ -1340,6 +1413,7 @@
 
     // --- Tools ---
     function setTool(tool, syncBrush = true) {
+      if (state.tool === 'lasso' && tool !== 'lasso') clearSelection();
       state.tool = tool;
       document.querySelectorAll('.tool-btn').forEach(btn => {
         const active = btn.dataset.tool === tool;
@@ -1353,6 +1427,7 @@
       if (tool === 'pan') dom.overlay.classList.add('tool-pan');
       else if (tool === 'eyedropper') dom.overlay.classList.add('tool-eyedropper');
       else if (tool === 'bucket') dom.overlay.classList.add('tool-bucket');
+      else if (tool === 'lasso') dom.overlay.classList.add('tool-lasso');
 
       if (syncBrush && tool === 'eraser') {
         const er = STANDARD_PENS.find(p => p.id === 'eraser');
@@ -1377,6 +1452,112 @@
       };
     }
 
+    function pointInPolygon(point, points) {
+      let inside = false;
+      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const a = points[i], b = points[j];
+        const intersects = ((a.y > point.y) !== (b.y > point.y)) &&
+          (point.x < (b.x - a.x) * (point.y - a.y) / ((b.y - a.y) || Number.EPSILON) + a.x);
+        if (intersects) inside = !inside;
+      }
+      return inside;
+    }
+
+    function traceLassoPath(ctx, points, offsetX = 0, offsetY = 0, close = true) {
+      if (!points.length) return;
+      ctx.beginPath();
+      ctx.moveTo(points[0].x + offsetX, points[0].y + offsetY);
+      points.slice(1).forEach(point => ctx.lineTo(point.x + offsetX, point.y + offsetY));
+      if (close) ctx.closePath();
+    }
+
+    function clearSelection() {
+      state.selection = null;
+      state.lassoPoints = [];
+      state.isLassoSelecting = false;
+      state.isLassoDragging = false;
+      state.lassoStart = null;
+      if (dom.overlay) dom.overlay.getContext('2d').clearRect(0, 0, dom.overlay.width, dom.overlay.height);
+    }
+
+    function drawSelectionOverlay() {
+      const ctx = dom.overlay.getContext('2d');
+      ctx.clearRect(0, 0, dom.overlay.width, dom.overlay.height);
+      const selection = state.selection;
+      if (selection?.canvas && state.isLassoDragging) {
+        ctx.drawImage(selection.canvas, selection.offsetX, selection.offsetY);
+      }
+      const points = state.isLassoSelecting ? state.lassoPoints : selection?.points;
+      if (!points?.length) return;
+
+      ctx.save();
+      traceLassoPath(ctx, points, selection?.offsetX || 0, selection?.offsetY || 0, !state.isLassoSelecting);
+      ctx.lineWidth = Math.max(1, state.width / 800);
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+      ctx.lineDashOffset = 5;
+      ctx.strokeStyle = '#111827';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function extractLassoPixels(layer, points) {
+      const selectedCanvas = document.createElement('canvas');
+      selectedCanvas.width = state.width;
+      selectedCanvas.height = state.height;
+      const selectedCtx = selectedCanvas.getContext('2d');
+      traceLassoPath(selectedCtx, points);
+      selectedCtx.clip();
+      selectedCtx.drawImage(layer.canvas, 0, 0);
+
+      layer.ctx.save();
+      traceLassoPath(layer.ctx, points);
+      layer.ctx.clip();
+      layer.ctx.clearRect(0, 0, state.width, state.height);
+      layer.ctx.restore();
+      return selectedCanvas;
+    }
+
+    function finishLassoSelection() {
+      state.isLassoSelecting = false;
+      if (state.lassoPoints.length >= 3) {
+        state.selection = {
+          points: state.lassoPoints.map(point => ({ x: point.x, y: point.y })),
+          canvas: null,
+          offsetX: 0,
+          offsetY: 0,
+          layerId: getActiveLayer()?.id
+        };
+        showToast('Selection ready. Drag inside it to move.');
+      } else {
+        state.selection = null;
+      }
+      state.lassoPoints = [];
+      drawSelectionOverlay();
+    }
+
+    function finishLassoMove() {
+      const selection = state.selection;
+      const layer = getActiveLayer();
+      if (!selection || !layer) return;
+
+      layer.ctx.drawImage(selection.canvas, selection.offsetX, selection.offsetY);
+      selection.points = selection.points.map(point => ({
+        x: point.x + selection.offsetX,
+        y: point.y + selection.offsetY
+      }));
+      selection.canvas = null;
+      selection.offsetX = 0;
+      selection.offsetY = 0;
+      state.isLassoDragging = false;
+      state.lassoStart = null;
+      saveHistorySnapshot(layer);
+      renderLayersUI();
+      incrementStrokeCount();
+      drawSelectionOverlay();
+    }
+
     // --- Pointer Drawing Handlers (with Stylus Pressure & 2-Finger Pinch Zoom) ---
     dom.overlay.addEventListener('pointerdown', (e) => {
       dom.overlay.setPointerCapture(e.pointerId);
@@ -1391,6 +1572,28 @@
       }
 
       const pt = getCanvasCoords(e);
+
+      if (state.tool === 'lasso') {
+        const layer = getActiveLayer();
+        if (!layer || !layer.visible) {
+          showToast('Select a visible layer to use the lasso.');
+          return;
+        }
+        if (state.selection?.layerId === layer.id && pointInPolygon(pt, state.selection.points)) {
+          state.selection.canvas = extractLassoPixels(layer, state.selection.points);
+          state.selection.offsetX = 0;
+          state.selection.offsetY = 0;
+          state.isLassoDragging = true;
+          state.lassoStart = pt;
+          drawSelectionOverlay();
+        } else {
+          state.selection = null;
+          state.lassoPoints = [pt];
+          state.isLassoSelecting = true;
+          drawSelectionOverlay();
+        }
+        return;
+      }
 
       if (state.tool === 'pan') {
         state.isPanning = true;
@@ -1437,6 +1640,22 @@
         state.lastPinchDist = dist;
         return;
       }
+      if (state.isLassoSelecting) {
+        const point = getCanvasCoords(e);
+        const last = state.lassoPoints[state.lassoPoints.length - 1];
+        if (!last || Math.hypot(point.x - last.x, point.y - last.y) >= 2) {
+          state.lassoPoints.push(point);
+          drawSelectionOverlay();
+        }
+        return;
+      }
+      if (state.isLassoDragging && state.lassoStart && state.selection) {
+        const point = getCanvasCoords(e);
+        state.selection.offsetX = point.x - state.lassoStart.x;
+        state.selection.offsetY = point.y - state.lassoStart.y;
+        drawSelectionOverlay();
+        return;
+      }
       if (state.isPanning && state.panStart) {
         state.panX = e.clientX - state.panStart.x;
         state.panY = e.clientY - state.panStart.y;
@@ -1446,16 +1665,20 @@
       if (!state.isDrawing) return;
       const layer = getActiveLayer();
       if (!layer) return;
-      const raw = getCanvasCoords(e);
+      const coalesced = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+      const samples = coalesced.length ? coalesced : [e];
       const factor = 1 - (state.pen.smoothing / 100) * 0.85;
-      const next = {
-        x: state.smoothPoint.x + (raw.x - state.smoothPoint.x) * factor,
-        y: state.smoothPoint.y + (raw.y - state.smoothPoint.y) * factor,
-        pressure: raw.pressure
-      };
-      drawStrokeSegment(layer.ctx, state.lastPoint, next, state.pen);
-      state.lastPoint = next;
-      state.smoothPoint = next;
+      for (const sample of samples) {
+        const raw = getCanvasCoords(sample);
+        const next = {
+          x: state.smoothPoint.x + (raw.x - state.smoothPoint.x) * factor,
+          y: state.smoothPoint.y + (raw.y - state.smoothPoint.y) * factor,
+          pressure: raw.pressure
+        };
+        drawStrokeSegment(layer.ctx, state.lastPoint, next, state.pen);
+        state.lastPoint = next;
+        state.smoothPoint = next;
+      }
     });
 
     const endInteraction = (e) => {
@@ -1470,6 +1693,26 @@
         state.panStart = null;
         return;
       }
+      if (state.isLassoSelecting) {
+        if (e && Number.isFinite(e.clientX) && Number.isFinite(e.clientY)) {
+          const point = getCanvasCoords(e);
+          const last = state.lassoPoints[state.lassoPoints.length - 1];
+          if (!last || Math.hypot(point.x - last.x, point.y - last.y) >= 1) {
+            state.lassoPoints.push(point);
+          }
+        }
+        finishLassoSelection();
+        return;
+      }
+      if (state.isLassoDragging) {
+        if (e && Number.isFinite(e.clientX) && Number.isFinite(e.clientY) && state.selection && state.lassoStart) {
+          const point = getCanvasCoords(e);
+          state.selection.offsetX = point.x - state.lassoStart.x;
+          state.selection.offsetY = point.y - state.lassoStart.y;
+        }
+        finishLassoMove();
+        return;
+      }
       if (!state.isDrawing) return;
       state.isDrawing = false;
       const layer = getActiveLayer();
@@ -1481,7 +1724,9 @@
     };
     dom.overlay.addEventListener('pointerup', endInteraction);
     dom.overlay.addEventListener('pointercancel', endInteraction);
-    dom.overlay.addEventListener('pointerleave', endInteraction);
+    dom.overlay.addEventListener('pointerleave', (e) => {
+      if (!dom.overlay.hasPointerCapture(e.pointerId)) endInteraction(e);
+    });
 
     // --- Built-in Canvas Gallery & Auto-Save (Every 160 Strokes) ---
     function updateStrokeCounterUI() {
@@ -1582,6 +1827,7 @@
     function loadCanvasFromGallery(id) {
       const entry = state.savedCanvases.find(c => c.id === id);
       if (!entry) return;
+      clearSelection();
 
       state.currentCanvasId = entry.id;
       state.currentCanvasName = entry.name;
@@ -1687,36 +1933,65 @@
       lucide.createIcons();
     }
 
-    // --- Export PNG / Save to Device's Gallery ---
-    function exportPNG() {
+    // --- Export PNG to device storage ---
+    async function exportPNG() {
       const c = getFlattenedCanvas();
       const filename = `inkling-artwork-${Date.now()}.png`;
-      const fallbackDownload = () => {
-        const a = document.createElement('a');
-        a.download = filename;
-        a.href = c.toDataURL('image/png');
-        a.click();
-        showToast('Saved PNG to your device!');
-      };
 
-      if (navigator.canShare && c.toBlob) {
-        c.toBlob(async (blob) => {
-          if (!blob) { fallbackDownload(); return; }
-          const file = new File([blob], filename, { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) {
-            try {
-              await navigator.share({ files: [file], title: state.currentCanvasName || 'Inkling Artwork' });
-              showToast('Shared to device gallery!');
-              return;
-            } catch (err) {
-              if (err && err.name === 'AbortError') return;
-            }
-          }
-          fallbackDownload();
-        }, 'image/png');
-      } else {
-        fallbackDownload();
+      if (window.InklingAndroid?.savePng) {
+        const result = window.InklingAndroid.savePng(c.toDataURL('image/png'), filename);
+        if (result.startsWith('error:')) {
+          showToast(`Could not save PNG: ${result.slice(6)}`);
+          return;
+        }
+        showToast(`Saved PNG to ${result.slice(6)}`);
+        return;
       }
+
+      const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+      if (!blob) {
+        showToast('Could not create PNG. Please try again.');
+        return;
+      }
+
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{ description: 'PNG image', accept: { 'image/png': ['.png'] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          showToast('PNG saved to your device.');
+          return;
+        } catch (error) {
+          if (error?.name === 'AbortError') return;
+          showToast(`Could not save PNG: ${error.message}`);
+          return;
+        }
+      }
+
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: state.currentCanvasName || 'Inkling Artwork' });
+          showToast('Choose a location to save your PNG.');
+          return;
+        } catch (error) {
+          if (error?.name === 'AbortError') return;
+          showToast(`Could not save PNG: ${error.message}`);
+          return;
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = url;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('PNG download started. Check your Downloads folder.');
     }
 
     // --- New Canvas Presets Modal ---
@@ -1760,6 +2035,34 @@
     document.getElementById('btn-zoom-out').onclick = () => { state.zoom = clamp(state.zoom - 0.15, 0.25, 3); applyViewportTransform(); };
     document.getElementById('btn-zoom-reset').onclick = fitCanvasToViewport;
     document.getElementById('btn-export').onclick = exportPNG;
+    const closeSettings = () => {
+      dom.settingsModal.classList.add('hidden');
+      dom.settingsModal.classList.remove('flex');
+    };
+    document.getElementById('btn-settings').onclick = () => {
+      dom.settingsModal.classList.remove('hidden');
+      dom.settingsModal.classList.add('flex');
+      dom.leftHandedSetting.focus();
+    };
+    document.getElementById('btn-close-settings').onclick = closeSettings;
+    document.getElementById('discord-invite').addEventListener('click', (event) => {
+      if (!window.InklingAndroid?.openDiscordInvite) return;
+      event.preventDefault();
+      const result = window.InklingAndroid.openDiscordInvite();
+      if (result.startsWith('error:')) showToast(`Could not open Discord: ${result.slice(6)}`);
+    });
+    dom.settingsModal.addEventListener('click', (event) => {
+      if (event.target === dom.settingsModal) closeSettings();
+    });
+    dom.leftHandedSetting.onchange = (event) => {
+      const enabled = event.target.checked;
+      document.body.classList.toggle('left-handed', enabled);
+      try {
+        localStorage.setItem('inkling_left_handed', enabled ? 'true' : 'false');
+      } catch (error) {
+        showToast(`Could not save setting: ${error.message}`);
+      }
+    };
     document.getElementById('btn-theme').onclick = () => {
       document.documentElement.classList.toggle('dark');
       try { localStorage.setItem('inkling_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
@@ -1971,7 +2274,32 @@
 
     // Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'Escape' && !dom.settingsModal.classList.contains('hidden')) {
+        closeSettings();
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.isContentEditable) return;
+      if (e.key === 'Escape') {
+        if (state.selection || state.isLassoSelecting) {
+          clearSelection();
+        }
+        return;
+      }
+      if (e.key === 'Delete' && state.selection && !state.isLassoDragging) {
+        e.preventDefault();
+        const layer = getActiveLayer();
+        if (!layer) return;
+        layer.ctx.save();
+        traceLassoPath(layer.ctx, state.selection.points);
+        layer.ctx.clip();
+        layer.ctx.clearRect(0, 0, state.width, state.height);
+        layer.ctx.restore();
+        clearSelection();
+        saveHistorySnapshot(layer);
+        renderLayersUI();
+        incrementStrokeCount();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
       else if (e.key.toLowerCase() === 'b') setTool('brush');
@@ -1979,10 +2307,18 @@
       else if (e.key.toLowerCase() === 'i') setTool('eyedropper');
       else if (e.key.toLowerCase() === 'g') setTool('bucket');
       else if (e.key.toLowerCase() === 'h') setTool('pan');
+      else if (e.key.toLowerCase() === 'l') setTool('lasso');
     });
 
     // --- Boot ---
     window.addEventListener('load', () => {
+      try {
+        const leftHanded = localStorage.getItem('inkling_left_handed') === 'true';
+        dom.leftHandedSetting.checked = leftHanded;
+        document.body.classList.toggle('left-handed', leftHanded);
+      } catch (error) {
+        showToast(`Could not load setting: ${error.message}`);
+      }
       loadCustomPens();
       loadRecentColors();
       loadGalleryFromStorage();

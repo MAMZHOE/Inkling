@@ -1,0 +1,45 @@
+{
+  "name": "inkling-art-studio",
+  "version": "1.0.0",
+  "description": "Inkling Digital Art Studio",
+  "private": true,
+  "main": "electron/main.cjs",
+  "scripts": {
+    "build:web": "node scripts/copy-web.mjs",
+    "build:android": "npm run build:web && node scripts/install-android-native.mjs && cap sync android",
+    "build:ios": "npm run build:web && cap sync ios",
+    "build:windows": "npm run build:web && electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "electron": "^45.8.1",
+    "electron-builder": "26.18.1"
+  },
+  "overrides": {
+    "glob": "14.0.9",
+    "minimatch": "11.0.13",
+    "semver": "7.8.6",
+    "tar": "8.1.9"
+  },
+  "build": {
+    "appId": "com.mamzhoe.inkling",
+    "productName": "Inkling",
+    "files": [
+      "electron/**/*",
+      "inkling_free_digital_art_studio.html",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "artifactName": "Inkling-Setup-${version}.${ext}"
+    }
+  }
+}
