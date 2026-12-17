@@ -1,12 +1,12 @@
 {
   "name": "inkling-art-studio",
   "version": "1.0.0",
-  "description": "Inkling — Free Digital Art Studio",
+  "description": "Inkling Digital Art Studio",
   "private": true,
   "main": "electron/main.cjs",
   "scripts": {
     "build:web": "node scripts/copy-web.mjs",
-    "build:android": "npm run build:web && cap sync android",
+    "build:android": "npm run build:web && node scripts/install-android-native.mjs && cap sync android",
     "build:windows": "npm run build:web && electron-builder --win nsis --publish never"
   },
   "devDependencies": {
