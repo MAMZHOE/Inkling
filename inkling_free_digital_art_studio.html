@@ -6,10 +6,10 @@
   <title>Inkling — Free Digital Art Studio</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts for the app and canvas text tool -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Fira+Code:wght@400;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;700&family=Playfair+Display:wght@400;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
@@ -211,6 +211,13 @@
         <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
       </button>
       <div class="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-0.5"></div>
+      <button id="btn-flip-horizontal" title="Flip Artwork Horizontally" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition">
+        <i data-lucide="flip-horizontal-2" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-flip-vertical" title="Flip Artwork Vertically" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition">
+        <i data-lucide="flip-vertical-2" class="w-4 h-4"></i>
+      </button>
+      <div class="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-0.5"></div>
       <!-- Guide Overlay Toggle Dropdown -->
       <div class="relative">
         <button id="btn-guides" title="Canvas Guide Overlays" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 transition flex items-center gap-1 text-xs font-medium">
@@ -234,6 +241,9 @@
       <button id="btn-theme" title="Toggle Dark/Light Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
         <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
         <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+      </button>
+      <button id="btn-settings" title="Settings" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <i data-lucide="settings-2" class="w-4 h-4"></i>
       </button>
       <button id="btn-export" title="Save to Device's Gallery (PNG)" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
         <i data-lucide="download" class="w-4 h-4"></i>
@@ -261,6 +271,9 @@
       </button>
       <button data-tool="pan" title="Pan / Hand (H)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
         <i data-lucide="hand" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+      </button>
+      <button data-tool="text" title="Text (T) — place text on the canvas" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <i data-lucide="type" class="w-4 h-4 sm:w-5 sm:h-5"></i>
       </button>
 
       <div class="w-6 h-px bg-slate-200 dark:bg-slate-800 my-1"></div>
@@ -299,7 +312,7 @@
     <!-- Mobile Backdrop when Right Panel is open -->
     <div id="mobile-panel-backdrop" class="hidden fixed inset-0 top-14 bg-slate-950/40 backdrop-blur-[1px] z-30 md:hidden"></div>
 
-    <!-- RIGHT DOCKABLE PANEL: Color Studio | Brushes | Layers -->
+    <!-- RIGHT DOCKABLE PANEL: Color Studio | Brushes | Text | Layers -->
     <aside id="right-panel" class="mobile-closed w-68 sm:w-80 shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden z-20">
       <!-- Panel Tabs -->
       <div class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-1 gap-1 shrink-0">
@@ -311,6 +324,12 @@
         </button>
         <button data-tab="layers" class="panel-tab flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
           <i data-lucide="layers" class="w-3.5 h-3.5"></i> Layers
+        </button>
+        <button data-tab="text" title="Text" class="panel-tab flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          <i data-lucide="type" class="w-3.5 h-3.5"></i> Text
+        </button>
+        <button data-tab="settings" title="Settings" class="panel-tab flex-1 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+          <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
         </button>
       </div>
 
@@ -447,7 +466,56 @@
         </div>
       </div>
 
-      <!-- TAB 3: LAYERS -->
+      <!-- TEXT TOOL -->
+      <div id="tab-text" class="tab-content hidden flex-1 overflow-y-auto p-3.5 space-y-3">
+        <div>
+          <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Add Text</h3>
+          <label for="text-content" class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1">Text</label>
+          <textarea id="text-content" rows="3" maxlength="500" placeholder="Type something to add to your artwork" class="w-full resize-y bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div>
+          <label for="text-font" class="text-xs font-medium text-slate-600 dark:text-slate-300 block mb-1">Font</label>
+          <select id="text-font" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Inter">Inter</option>
+            <option value="Roboto">Roboto</option>
+            <option value="Lora">Lora</option>
+            <option value="Playfair Display">Playfair Display</option>
+            <option value="Caveat">Caveat</option>
+            <option value="Fira Code">Fira Code</option>
+            <option value="Arial">Arial</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Courier New">Courier New</option>
+          </select>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="text-size" class="text-slate-600 dark:text-slate-300 font-medium">Size</label>
+            <span id="text-size-value" class="font-mono text-slate-400">48 px</span>
+          </div>
+          <input id="text-size" type="range" min="8" max="200" value="48" class="w-full" />
+        </div>
+        <div class="flex items-center justify-between">
+          <label for="text-bold" class="text-xs text-slate-600 dark:text-slate-300 font-medium">Bold</label>
+          <input id="text-bold" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+        </div>
+        <p class="text-[11px] text-slate-400">Choose the Text tool, then click the canvas to place text using the current color.</p>
+        <button id="btn-place-text" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Place Text</button>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="tab-settings" class="tab-content hidden flex-1 overflow-y-auto p-3.5 space-y-4">
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Settings</h3>
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+          <div>
+            <label for="setting-pressure" class="text-xs font-semibold">Pen Pressure</label>
+            <p class="text-[11px] text-slate-400 mt-0.5">Use stylus pressure to vary brush size.</p>
+          </div>
+          <input id="setting-pressure" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded cursor-pointer shrink-0" />
+        </div>
+        <p id="discord-link" class="p-3 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 text-xs font-semibold">Join the forbidden fruit discord!</p>
+      </div>
+
+      <!-- LAYERS -->
       <div id="tab-layers" class="tab-content hidden flex-1 flex flex-col overflow-hidden p-3.5">
         <div class="flex items-center justify-between mb-2.5">
           <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Layers</h3>
@@ -554,6 +622,7 @@
     const GALLERY_STORAGE_KEY = 'inkling_saved_canvases';
     const CUSTOM_PENS_KEY = 'inkling_custom_pens';
     const RECENT_COLORS_KEY = 'inkling_recent_colors';
+    const PEN_PRESSURE_KEY = 'inkling_pen_pressure';
 
     // --- Canvas Starter Presets ("Canvas Ideas") ---
     const CANVAS_PRESETS = [
@@ -588,9 +657,10 @@
       layers: [],
       activeLayerId: null,
       layerCounter: 0,
+      historyGroups: {},
       bgVisible: true,
       bgColor: '#ffffff',
-      tool: 'brush', // brush | eraser | eyedropper | bucket | pan
+      tool: 'brush', // brush | eraser | eyedropper | bucket | pan | text
       guide: 'none', // none | thirds | center | golden
       hsv: { h: 239, s: 0.59, v: 0.95 }, // Default #6366F1
       color: '#6366f1',
@@ -607,6 +677,10 @@
       panX: 0,
       panY: 0,
       isDrawing: false,
+      strokeCanvas: null,
+      strokeContext: null,
+      strokeLayer: null,
+      strokePen: null,
       isPanning: false,
       panStart: null,
       lastPoint: null,
@@ -659,6 +733,7 @@
       optSoftness: document.getElementById('opt-softness'),
       optAngle: document.getElementById('opt-angle'),
       optPressure: document.getElementById('opt-pressure'),
+      settingPressure: document.getElementById('setting-pressure'),
       valSize: document.getElementById('val-size'),
       valOpacity: document.getElementById('val-opacity'),
       valSmoothing: document.getElementById('val-smoothing'),
@@ -963,6 +1038,7 @@
       state.height = h;
       state.layers = [];
       state.layerCounter = 0;
+      state.historyGroups = {};
       state.currentCanvasId = 'canvas_' + Date.now();
       state.currentCanvasName = name || (label ? `Inkling ${label}` : 'Untitled Inkling');
       state.strokeCount = 0;
@@ -1030,6 +1106,7 @@
         opacity: 1,
         blendMode: 'normal',
         history: [ctx.getImageData(0, 0, state.width, state.height)],
+        historyOperations: [null],
         historyIndex: 0
       };
       state.layers.push(layer);
@@ -1057,11 +1134,15 @@
       }
     }
 
-    function saveHistorySnapshot(layer) {
+    function saveHistorySnapshot(layer, operationId = null) {
       if (!layer) return;
       layer.history = layer.history.slice(0, layer.historyIndex + 1);
+      const historyOperations = layer.historyOperations || Array(layer.history.length).fill(null);
+      layer.historyOperations = historyOperations.slice(0, layer.historyIndex + 1);
       layer.history.push(layer.ctx.getImageData(0, 0, state.width, state.height));
+      layer.historyOperations.push(operationId);
       if (layer.history.length > MAX_HISTORY_PER_LAYER) layer.history.shift();
+      if (layer.historyOperations.length > MAX_HISTORY_PER_LAYER) layer.historyOperations.shift();
       layer.historyIndex = layer.history.length - 1;
       updateHistoryButtons();
     }
@@ -1075,8 +1156,20 @@
     function undo() {
       const layer = getActiveLayer();
       if (!layer || layer.historyIndex <= 0) return;
-      layer.historyIndex--;
-      layer.ctx.putImageData(layer.history[layer.historyIndex], 0, 0);
+      const operationId = layer.historyOperations?.[layer.historyIndex];
+      const group = operationId ? state.historyGroups[operationId] : null;
+      const targets = group
+        ? group.map(id => state.layers.find(candidate => candidate.id === id)).filter(Boolean)
+        : [layer];
+      if (group && targets.some(target => target.historyOperations?.[target.historyIndex] !== operationId)) {
+        showToast('Undo newer edits on the affected layers before undoing this flip.');
+        return;
+      }
+      targets.forEach(target => {
+        if (target.historyIndex <= 0) return;
+        target.historyIndex--;
+        target.ctx.putImageData(target.history[target.historyIndex], 0, 0);
+      });
       updateHistoryButtons();
       renderLayersUI();
     }
@@ -1084,8 +1177,20 @@
     function redo() {
       const layer = getActiveLayer();
       if (!layer || layer.historyIndex >= layer.history.length - 1) return;
-      layer.historyIndex++;
-      layer.ctx.putImageData(layer.history[layer.historyIndex], 0, 0);
+      const operationId = layer.historyOperations?.[layer.historyIndex + 1];
+      const group = operationId ? state.historyGroups[operationId] : null;
+      const targets = group
+        ? group.map(id => state.layers.find(candidate => candidate.id === id)).filter(Boolean)
+        : [layer];
+      if (group && targets.some(target => target.historyOperations?.[target.historyIndex + 1] !== operationId)) {
+        showToast('Redo this flip on all affected layers together.');
+        return;
+      }
+      targets.forEach(target => {
+        if (target.historyIndex >= target.history.length - 1) return;
+        target.historyIndex++;
+        target.ctx.putImageData(target.history[target.historyIndex], 0, 0);
+      });
       updateHistoryButtons();
       renderLayersUI();
     }
@@ -1250,11 +1355,9 @@
       const rawPressure = to.pressure !== undefined ? to.pressure : 0.7;
       const pFactor = state.pressureEnabled ? clamp(rawPressure, 0.1, 1.0) : 0.75;
       const size = Math.max(1, pen.size * (state.pressureEnabled ? (0.18 + 1.05 * pFactor) : 1));
-      const baseAlpha = (pen.opacity / 100);
-      const alpha = state.pressureEnabled ? clamp(baseAlpha * (0.45 + 0.65 * pFactor), 0.05, 1) : baseAlpha;
       ctx.save();
-      ctx.globalCompositeOperation = pen.type === 'eraser' ? 'destination-out' : 'source-over';
-      ctx.globalAlpha = pen.type === 'airbrush' ? alpha * 0.25 : (pen.type === 'felt' ? alpha * 0.6 : alpha);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
       ctx.fillStyle = state.color;
       ctx.strokeStyle = state.color;
       ctx.lineCap = 'round';
@@ -1286,7 +1389,7 @@
           for (let d = 0; d < 4; d++) {
             const jx = (Math.random() - 0.5) * size;
             const jy = (Math.random() - 0.5) * size;
-            ctx.globalAlpha = alpha * (0.25 + Math.random() * 0.55);
+            ctx.globalAlpha = 0.25 + Math.random() * 0.55;
             ctx.fillRect(x + jx, y + jy, 1.5, 1.5);
           }
         }
@@ -1362,6 +1465,112 @@
       }
     }
 
+    function renderStrokePreview() {
+      const ctx = dom.overlay.getContext('2d');
+      ctx.clearRect(0, 0, state.width, state.height);
+      if (state.strokeCanvas) {
+        const pen = state.strokePen;
+        ctx.globalAlpha = (pen.opacity / 100) * (pen.type === 'airbrush' ? 0.25 : (pen.type === 'felt' ? 0.6 : 1));
+        ctx.drawImage(state.strokeCanvas, 0, 0);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function finishActiveStroke() {
+      if (!state.isDrawing) return;
+      state.isDrawing = false;
+      const layer = state.strokeLayer;
+      if (layer && state.strokeCanvas && state.strokePen) {
+        const pen = state.strokePen;
+        const opacity = (pen.opacity / 100) * (pen.type === 'airbrush' ? 0.25 : (pen.type === 'felt' ? 0.6 : 1));
+        layer.ctx.save();
+        layer.ctx.globalCompositeOperation = pen.type === 'eraser' ? 'destination-out' : 'source-over';
+        layer.ctx.globalAlpha = opacity;
+        layer.ctx.drawImage(state.strokeCanvas, 0, 0);
+        layer.ctx.restore();
+        saveHistorySnapshot(layer);
+        renderLayersUI();
+        incrementStrokeCount();
+      }
+      state.strokeCanvas = null;
+      state.strokeContext = null;
+      state.strokeLayer = null;
+      state.strokePen = null;
+      state.lastPoint = null;
+      state.smoothPoint = null;
+      renderStrokePreview();
+    }
+
+    function placeTextAt(point) {
+      const content = document.getElementById('text-content').value;
+      if (!content.trim()) {
+        showToast('Enter some text before placing it.');
+        return;
+      }
+      const layer = getActiveLayer();
+      if (!layer || !layer.visible) {
+        showToast('Select a visible layer to add text.');
+        return;
+      }
+      const fontSize = Number(document.getElementById('text-size').value);
+      const fontFamily = document.getElementById('text-font').value;
+      const bold = document.getElementById('text-bold').checked;
+      layer.ctx.save();
+      layer.ctx.fillStyle = state.color;
+      layer.ctx.font = `${bold ? '700' : '400'} ${fontSize}px "${fontFamily}"`;
+      layer.ctx.textBaseline = 'top';
+      const maxWidth = Math.max(1, state.width - point.x);
+      const lines = [];
+      content.split(/\r?\n/).forEach(paragraph => {
+        let line = '';
+        paragraph.split(/\s+/).forEach(word => {
+          const candidate = line ? `${line} ${word}` : word;
+          if (line && layer.ctx.measureText(candidate).width > maxWidth) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = candidate;
+          }
+        });
+        lines.push(line);
+      });
+      lines.forEach((line, index) => {
+        layer.ctx.fillText(line, point.x, point.y + index * fontSize * 1.25, maxWidth);
+      });
+      layer.ctx.restore();
+      saveHistorySnapshot(layer);
+      renderLayersUI();
+      incrementStrokeCount();
+      showToast('Text added to the active layer.');
+    }
+
+    function flipArtwork(axis) {
+      if (!state.layers.length) return;
+      const operationId = `flip_${Date.now()}_${state.strokeCount}`;
+      state.historyGroups[operationId] = state.layers.map(layer => layer.id);
+      state.layers.forEach(layer => {
+        const copy = document.createElement('canvas');
+        copy.width = state.width;
+        copy.height = state.height;
+        copy.getContext('2d').drawImage(layer.canvas, 0, 0);
+        layer.ctx.clearRect(0, 0, state.width, state.height);
+        layer.ctx.save();
+        if (axis === 'horizontal') {
+          layer.ctx.translate(state.width, 0);
+          layer.ctx.scale(-1, 1);
+        } else {
+          layer.ctx.translate(0, state.height);
+          layer.ctx.scale(1, -1);
+        }
+        layer.ctx.drawImage(copy, 0, 0);
+        layer.ctx.restore();
+        saveHistorySnapshot(layer, operationId);
+      });
+      renderLayersUI();
+      incrementStrokeCount();
+      showToast(`Flipped artwork ${axis === 'horizontal' ? 'horizontally' : 'vertically'}.`);
+    }
+
     function getCanvasCoords(e) {
       const rect = dom.overlay.getBoundingClientRect();
       // Distinguish true stylus/pen pressure from mouse/touch defaults
@@ -1384,7 +1593,7 @@
 
       // Two-finger pinch-to-zoom on mobile/tablets
       if (state.activePointers.size === 2) {
-        state.isDrawing = false;
+        finishActiveStroke();
         const pts = Array.from(state.activePointers.values());
         state.lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         return;
@@ -1409,6 +1618,10 @@
         floodFill(pt.x, pt.y);
         return;
       }
+      if (state.tool === 'text') {
+        placeTextAt(pt);
+        return;
+      }
 
       const layer = getActiveLayer();
       if (!layer || !layer.visible) {
@@ -1418,8 +1631,15 @@
       state.isDrawing = true;
       state.lastPoint = pt;
       state.smoothPoint = pt;
+      state.strokeCanvas = document.createElement('canvas');
+      state.strokeCanvas.width = state.width;
+      state.strokeCanvas.height = state.height;
+      state.strokeContext = state.strokeCanvas.getContext('2d');
+      state.strokeLayer = layer;
+      state.strokePen = { ...state.pen };
       addRecentColor(state.color);
-      drawStrokeSegment(layer.ctx, pt, pt, state.pen);
+      drawStrokeSegment(state.strokeContext, pt, pt, state.strokePen);
+      renderStrokePreview();
     });
 
     dom.overlay.addEventListener('pointermove', (e) => {
@@ -1444,8 +1664,6 @@
         return;
       }
       if (!state.isDrawing) return;
-      const layer = getActiveLayer();
-      if (!layer) return;
       const raw = getCanvasCoords(e);
       const factor = 1 - (state.pen.smoothing / 100) * 0.85;
       const next = {
@@ -1453,9 +1671,10 @@
         y: state.smoothPoint.y + (raw.y - state.smoothPoint.y) * factor,
         pressure: raw.pressure
       };
-      drawStrokeSegment(layer.ctx, state.lastPoint, next, state.pen);
+      drawStrokeSegment(state.strokeContext, state.lastPoint, next, state.strokePen);
       state.lastPoint = next;
       state.smoothPoint = next;
+      renderStrokePreview();
     });
 
     const endInteraction = (e) => {
@@ -1470,14 +1689,7 @@
         state.panStart = null;
         return;
       }
-      if (!state.isDrawing) return;
-      state.isDrawing = false;
-      const layer = getActiveLayer();
-      if (layer) {
-        saveHistorySnapshot(layer);
-        renderLayersUI();
-        incrementStrokeCount();
-      }
+      finishActiveStroke();
     };
     dom.overlay.addEventListener('pointerup', endInteraction);
     dom.overlay.addEventListener('pointercancel', endInteraction);
@@ -1592,6 +1804,7 @@
       state.bgColor = entry.bgColor || '#ffffff';
       state.layers = [];
       state.layerCounter = 0;
+      state.historyGroups = {};
 
       dom.canvasStage.style.width = `${state.width}px`;
       dom.canvasStage.style.height = `${state.height}px`;
@@ -1624,6 +1837,7 @@
         img.onload = () => {
           layer.ctx.drawImage(img, 0, 0);
           layer.history = [layer.ctx.getImageData(0, 0, state.width, state.height)];
+          layer.historyOperations = [null];
           layer.historyIndex = 0;
           loaded++;
           if (loaded === savedLayers.length) {
@@ -1760,6 +1974,12 @@
     document.getElementById('btn-zoom-out').onclick = () => { state.zoom = clamp(state.zoom - 0.15, 0.25, 3); applyViewportTransform(); };
     document.getElementById('btn-zoom-reset').onclick = fitCanvasToViewport;
     document.getElementById('btn-export').onclick = exportPNG;
+    document.getElementById('btn-flip-horizontal').onclick = () => flipArtwork('horizontal');
+    document.getElementById('btn-flip-vertical').onclick = () => flipArtwork('vertical');
+    document.getElementById('btn-settings').onclick = () => {
+      document.querySelector('.panel-tab[data-tab="settings"]').click();
+      toggleMobilePanel(true);
+    };
     document.getElementById('btn-theme').onclick = () => {
       document.documentElement.classList.toggle('dark');
       try { localStorage.setItem('inkling_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (e) {}
@@ -1855,13 +2075,25 @@
     dom.optSmoothing.oninput = (e) => { state.pen.smoothing = Number(e.target.value); dom.valSmoothing.textContent = `${state.pen.smoothing}%`; renderBrushPreview(); };
     dom.optSoftness.oninput = (e) => { state.pen.softness = Number(e.target.value); dom.valSoftness.textContent = `${state.pen.softness} px`; renderBrushPreview(); };
     dom.optAngle.oninput = (e) => { state.pen.angle = Number(e.target.value); dom.valAngle.textContent = `${state.pen.angle}°`; renderBrushPreview(); };
-    if (dom.optPressure) {
-      dom.optPressure.onchange = (e) => {
-        state.pressureEnabled = e.target.checked;
-        renderBrushPreview();
-        showToast(state.pressureEnabled ? 'Pen pressure enabled' : 'Pen pressure disabled');
-      };
-    }
+    const setPressureEnabled = (enabled) => {
+      state.pressureEnabled = enabled;
+      dom.optPressure.checked = enabled;
+      dom.settingPressure.checked = enabled;
+      try { localStorage.setItem(PEN_PRESSURE_KEY, String(enabled)); } catch (e) {}
+      renderBrushPreview();
+      showToast(enabled ? 'Pen pressure enabled' : 'Pen pressure disabled');
+    };
+    dom.optPressure.onchange = (e) => setPressureEnabled(e.target.checked);
+    dom.settingPressure.onchange = (e) => setPressureEnabled(e.target.checked);
+
+    document.getElementById('text-size').oninput = (e) => {
+      document.getElementById('text-size-value').textContent = `${e.target.value} px`;
+    };
+    document.getElementById('btn-place-text').onclick = () => {
+      document.querySelector('.panel-tab[data-tab="text"]').click();
+      setTool('text');
+      showToast('Click the canvas to place your text.');
+    };
 
     const btnSavePen = document.getElementById('btn-save-pen');
     if (btnSavePen) {
@@ -1971,7 +2203,7 @@
 
     // Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
       else if (e.key.toLowerCase() === 'b') setTool('brush');
@@ -1979,10 +2211,17 @@
       else if (e.key.toLowerCase() === 'i') setTool('eyedropper');
       else if (e.key.toLowerCase() === 'g') setTool('bucket');
       else if (e.key.toLowerCase() === 'h') setTool('pan');
+      else if (e.key.toLowerCase() === 't') setTool('text');
     });
 
     // --- Boot ---
     window.addEventListener('load', () => {
+      try {
+        const savedPressure = localStorage.getItem(PEN_PRESSURE_KEY);
+        if (savedPressure !== null) state.pressureEnabled = savedPressure === 'true';
+      } catch (e) {}
+      dom.optPressure.checked = state.pressureEnabled;
+      dom.settingPressure.checked = state.pressureEnabled;
       loadCustomPens();
       loadRecentColors();
       loadGalleryFromStorage();
